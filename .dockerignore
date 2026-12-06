@@ -1,7 +1,25 @@
+# Only what the build needs goes into the Docker build context.
+.git
+.github
+.svelte-kit
+.vscode
+.idea
 node_modules
 build
-.svelte-kit
 data
+bench
+docs
+coverage
+
+# Secrets: never in the image. .env.example has no real values.
 .env
 .env.*
-.git
+!.env.example
+
+# Not needed to build or run
+Dockerfile
+.dockerignore
+docker-compose.yml
+deploy
+README.md
+*.log
