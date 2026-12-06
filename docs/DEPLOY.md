@@ -121,8 +121,9 @@ En *Settings → Secrets and variables → Actions* del repositorio:
 | Nombre | Tipo | Valor |
 | --- | --- | --- |
 | `VPS_HOST` | Secreto | IP o nombre del VPS |
+| `VPS_SSH_PORT` | **Variable** (no secreto) | Puerto SSH del VPS: `2222`. Si no está definida, se usa 22 |
 | `VPS_SSH_KEY` | Secreto | Clave privada SSH del usuario `deploy` (la que tiene el *forced command* en `authorized_keys`) |
-| `VPS_KNOWN_HOSTS` | Secreto | Línea de `known_hosts` del VPS. Obtenla con `ssh-keyscan -t ed25519 <VPS_HOST>` y comprueba que la huella coincide con la del servidor (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`, ejecutado en el VPS) |
+| `VPS_KNOWN_HOSTS` | Secreto | Línea de `known_hosts` del VPS. Obtenla con `ssh-keyscan -p <VPS_SSH_PORT> -t ed25519 <VPS_HOST>`. Con un puerto distinto de 22 la línea empieza por `[host]:puerto`; sin ese formato falla la verificación de la clave del host. Comprueba que la huella coincide con la del servidor (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`, ejecutado en el VPS) |
 | `PUBLIC_URL` | **Variable** (no secreto) | URL pública, p. ej. `https://takumilabs.org`. El workflow comprueba `PUBLIC_URL/api/health` tras desplegar |
 
 `GITHUB_TOKEN` (automático) basta para publicar en ghcr.io: el workflow pide `packages: write` solo en el job de la
@@ -136,7 +137,7 @@ imagen.
 1. `pnpm check` y `pnpm test`. Si fallan, no se construye ni se despliega nada.
 2. Construye la imagen con Buildx (`pull: true`, caché de GitHub Actions) y la publica como
    `ghcr.io/alonex15/takumiweb:latest` y `ghcr.io/alonex15/takumiweb:<sha del commit>`.
-3. `ssh deploy@VPS_HOST takumiweb`. El *forced command* del servidor ejecuta
+3. `ssh -p VPS_SSH_PORT deploy@VPS_HOST takumiweb`. El *forced command* del servidor ejecuta
    `docker compose pull && docker compose up -d` en `/srv/apps/takumiweb`.
 4. Comprueba `PUBLIC_URL/api/health` durante 3 minutos como máximo; si no responde 200, el workflow falla.
 
