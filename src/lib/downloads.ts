@@ -58,9 +58,9 @@ export function kindLabel(kind: string): string {
     case 'dmg':
       return '.dmg · Intel y Apple Silicon';
     case 'appimage':
-      return 'AppImage · cualquier distribución';
+      return 'AppImage · recomendado';
     case 'deb':
-      return '.deb · Ubuntu, Debian, Mint…';
+      return '.deb · Ubuntu 22.04, Debian 12';
     default:
       return `.${kind}`;
   }
