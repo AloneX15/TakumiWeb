@@ -6,6 +6,7 @@ import { db } from '$lib/server/db';
 import { posts, sessions, users, type Role } from '$lib/server/db/schema';
 import { requireUser } from '$lib/server/guards';
 import { isTextureKind } from '$lib/server/skin-image';
+import { disableTwoFactor } from '$lib/server/two-factor';
 import { clearTexture, getSkin } from '$lib/server/skins';
 import { findConflict, guardLastAdmin } from '$lib/server/users';
 import { checkEmail, checkPassword, checkUsername, normalizeEmail } from '$lib/validation';
@@ -51,6 +52,7 @@ export const load: PageServerLoad = async (event) => {
       deletionRequestedAt: user.deletionRequestedAt,
       createdAt: user.createdAt,
       lastLoginAt: user.lastLoginAt,
+      twoFactor: !!user.totpEnabledAt,
     },
     self,
     sessions: userSessions,
@@ -100,6 +102,21 @@ export const actions: Actions = {
     await db.update(users).set({ passwordHash: await hashPassword(password) }).where(eq(users.id, user.id));
     if (form.get('logout') === 'on') await deleteUserSessions(user.id);
     return { action: 'password', success: 'Contraseña cambiada.' };
+  },
+
+  /** Unlocks an account whose owner lost their authenticator app and recovery codes. */
+  resetTwoFactor: async (event) => {
+    const { admin, user, self } = await target(event);
+    if (self) return fail(400, { action: 'twoFactor', error: 'Gestiona tu propia verificación desde «Mi cuenta».' });
+    if (!user.totpEnabledAt) return fail(400, { action: 'twoFactor', error: 'Este usuario no la tiene activada.' });
+    const logout = (await event.request.formData()).get('logout') === 'on';
+    await disableTwoFactor(user.id);
+    if (logout) await deleteUserSessions(user.id);
+    console.info(`[takumi] Verificación en dos pasos de "${user.username}" desactivada por el administrador "${admin.username}".`);
+    return {
+      action: 'twoFactor',
+      success: logout ? 'Verificación desactivada y sesiones cerradas.' : 'Verificación desactivada.',
+    };
   },
 
   ban: async (event) => {

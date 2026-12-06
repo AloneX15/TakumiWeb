@@ -56,7 +56,10 @@
           <tr>
             <td><a href="/admin/usuarios/{user.id}"><strong>{user.username}</strong></a></td>
             <td class="muted">{user.email}</td>
-            <td><span class="badge" class:accent={user.role !== 'user'}>{ROLE_LABELS[user.role]}</span></td>
+            <td>
+              <span class="badge" class:accent={user.role !== 'user'}>{ROLE_LABELS[user.role]}</span>
+              {#if user.twoFactor}<span class="badge success" title="Verificación en dos pasos activada">2FA</span>{/if}
+            </td>
             <td>
               {#if user.deletionRequestedAt}
                 <span class="badge danger">Se elimina el {formatDate(deletionDeadline(user.deletionRequestedAt))}</span>

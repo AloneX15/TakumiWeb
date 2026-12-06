@@ -18,11 +18,12 @@ services:
     environment:
       DATABASE_URL: postgres://takumi:${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}@db:5432/takumi
       ORIGIN: ${ORIGIN:?Falta ORIGIN en .env (URL pública, p. ej. https://ejemplo.com)}
-      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Sin ADMIN_USERNAME/ADMIN_EMAIL/ADMIN_PASSWORD a propósito: en producción el primer administrador se crea
+      # registrándose en la web y ascendiendo la cuenta por SQL (docs/DEPLOY.md §11). Ninguna contraseña en el entorno.
       RELEASE_API_TOKEN: ${RELEASE_API_TOKEN:?Falta RELEASE_API_TOKEN en .env}
       MANIFEST_SIGNING_KEY: ${MANIFEST_SIGNING_KEY:?Falta MANIFEST_SIGNING_KEY en .env}
+      # Cifra los secretos de la verificación en dos pasos guardados en la base de datos.
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?Falta TOTP_ENCRYPTION_KEY en .env (openssl rand -base64 32)}
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
       STORAGE_DIR: /app/data/storage
       # Techo de adapter-node para la subida de archivos de instancia, que va por streaming al disco. El resto de

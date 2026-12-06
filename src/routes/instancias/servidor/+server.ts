@@ -20,9 +20,10 @@ export const GET: RequestHandler = async ({ locals, url }) => {
   const user = locals.user;
   if (!user) return apiError(401, 'Inicia sesión.');
   const instanceId = url.searchParams.get('instance');
-  const access = instanceId ? await instanceAccess(user, instanceId) : null;
+  const access = instanceId ? await instanceAccess(user, instanceId, locals.twoFactor) : null;
   const manager = !!access && atLeast(access.role, 'manager');
-  if (!manager && !canCreateInstances(user)) return apiError(403, 'No puedes comprobar servidores.');
+  // Creating instances is an editor power, so it needs 2FA like the rest of them.
+  if (!manager && !(canCreateInstances(user) && locals.twoFactor)) return apiError(403, 'No puedes comprobar servidores.');
   if (!checkLimiter.take(user.id)) return apiError(429, RATE_LIMIT_MESSAGE);
 
   const address = (url.searchParams.get('address') ?? '').trim();

@@ -2,11 +2,18 @@ import { error, json, redirect, type RequestEvent } from '@sveltejs/kit';
 import type { Role } from './db/schema';
 import { hasRole, publicUser, validateSession } from './auth';
 
-/** Page/action guard: redirects to login when signed out, 403 when the role is too low. */
+/** Where editors and admins without two-factor authentication are sent to turn it on. */
+export const TWO_FACTOR_SETUP = '/cuenta/dos-pasos';
+
+/**
+ * Page/action guard: redirects to login when signed out, 403 when the role is too low. Editor and admin pages also
+ * require two-factor authentication: without it the user is sent to set it up first.
+ */
 export function requireUser(event: Pick<RequestEvent, 'locals' | 'url'>, role: Role = 'user') {
   const user = event.locals.user;
   if (!user) redirect(303, `/login?next=${encodeURIComponent(event.url.pathname + event.url.search)}`);
   if (!hasRole(user, role)) error(403, 'No tienes permiso para ver esta página.');
+  if (role !== 'user' && !event.locals.twoFactor) redirect(303, `${TWO_FACTOR_SETUP}?obligatorio`);
   return user;
 }
 

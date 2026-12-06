@@ -14,4 +14,5 @@ Al fusionar en `main`, el cambio se despliega en producción. Reglas completas e
 - [ ] Las dependencias nuevas que solo usa el navegador están en `devDependencies`. No hay dependencias pesadas ni servicios nuevos
 - [ ] Las variables de entorno nuevas están en `.env.example`, el README, `docs/DEPLOY.md` §3 y `deploy/compose.prod.yml`
 - [ ] Si cambia `deploy/compose.prod.yml` o hacen falta variables nuevas en el `.env` del servidor, ya están copiadas al VPS **antes** del merge
+- [ ] Todo punto de entrada nuevo con contraseña exige el segundo factor, y los poderes de editor o admin exigen 2FA (`requireUser` o `locals.twoFactor`)
 - [ ] Sin secretos ni valores reales en el repositorio

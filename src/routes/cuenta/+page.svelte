@@ -110,6 +110,25 @@
     </section>
   </div>
 
+  <section class="card two-factor">
+    <div>
+      <h3>
+        Verificación en dos pasos
+        {#if data.twoFactor}<span class="badge success">Activada</span>{:else}<span class="badge">Desactivada</span>{/if}
+      </h3>
+      <p class="muted small">
+        {#if data.twoFactor}
+          Al iniciar sesión te pedimos también el código de tu app de autenticación.
+        {:else if user.role !== 'user'}
+          Tu rol la exige para usar el panel de administración. Actívala con cualquier app de autenticación.
+        {:else}
+          Protege tu cuenta con un código de tu móvil además de la contraseña (Google Authenticator, Aegis, 2FAS…).
+        {/if}
+      </p>
+    </div>
+    <a class="btn" class:primary={!data.twoFactor} href="/cuenta/dos-pasos">{data.twoFactor ? 'Gestionar' : 'Activar'}</a>
+  </section>
+
   <SkinCard initial={data.skin} accounts={data.minecraftAccounts} notice={message('skin')} />
 
   <section class="card sessions">
@@ -241,6 +260,19 @@
 
   .sessions {
     margin-top: 16px;
+  }
+
+  .two-factor {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 16px 0;
+  }
+
+  .two-factor h3 {
+    margin-bottom: 4px;
   }
 
   .sessions h3 {

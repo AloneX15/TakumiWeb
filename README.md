@@ -105,7 +105,8 @@ configuration (see [docs/launcher-integration.md](docs/launcher-integration.md#5
 | `PGLITE_DIR` | No | Folder for the embedded database in development (default `./data/pglite`) |
 | `DATABASE_POOL_SIZE` | No | PostgreSQL connections per instance (default 5) |
 | `ORIGIN` | Production | Public URL, e.g. `https://takumilabs.org`. Used for form CSRF checks and the absolute links in the API. The production server refuses to start without it, or with plain `http` other than localhost |
-| `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First start | First administrator; ignored once an admin exists |
+| `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Development | First administrator; ignored once an admin exists. Not used in production: sign up and promote the account ([docs/DEPLOY.md §11](docs/DEPLOY.md#11-primer-administrador-y-verificación-en-dos-pasos)) |
+| `TOTP_ENCRYPTION_KEY` | Production | 32 bytes in base64 (`openssl rand -base64 32`) that encrypt the two-factor (TOTP) secrets. In development a key is kept in `./data/totp-key` |
 | `SUPPORT_EMAIL` | No | Support address shown to users who delete their account (they have 15 days to ask for it back) |
 | `RELEASE_API_TOKEN` | For CI releases | Shared secret the launcher's GitHub Actions uses to publish releases. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
 | `ADDRESS_HEADER`, `XFF_DEPTH` | Behind a proxy | Real client IP for rate limiting, e.g. `X-Forwarded-For` and `1`. Only safe when the app can be reached **solely** through a proxy that appends the peer address, and `XFF_DEPTH` matches the number of trusted proxies (Caddy alone: 1; Cloudflare + Caddy: 2) |

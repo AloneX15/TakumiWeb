@@ -40,6 +40,7 @@ export const load: PageServerLoad = async (event) => {
         deletionRequestedAt: users.deletionRequestedAt,
         createdAt: users.createdAt,
         lastLoginAt: users.lastLoginAt,
+        twoFactor: sql<boolean>`${users.totpEnabledAt} is not null`,
       })
       .from(users)
       .where(where)

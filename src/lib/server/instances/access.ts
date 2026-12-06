@@ -1,15 +1,15 @@
-import { error, type RequestEvent } from '@sveltejs/kit';
+import { error, redirect, type RequestEvent } from '@sveltejs/kit';
 import { and, eq } from 'drizzle-orm';
 import type { PublicUser } from '../auth';
 import { hasRole } from '../auth';
 import { db } from '../db';
 import { instanceMembers, privateInstances, type InstanceRole, type PrivateInstance } from '../db/schema';
-import { requireUser } from '../guards';
+import { TWO_FACTOR_SETUP, requireUser } from '../guards';
 
 /**
  * Two levels of roles:
  * - Site role (users.role): `editor` and `admin` can create private instances. An `admin` can open and
- *   manage every instance (moderation) without being a member.
+ *   manage every instance (moderation) without being a member. Both powers need two-factor authentication on.
  * - Instance role (instance_members.role): owner > manager > member.
  *     owner   – everything, including deleting the instance and managing managers
  *     manager – files, members, invites and publishing
@@ -41,8 +41,15 @@ export type InstanceAccess = {
   memberRole: InstanceRole | null;
 };
 
-/** The instance and the user's effective role, or null when it does not exist or the user has no access. */
-export async function instanceAccess(user: Pick<PublicUser, 'id' | 'role'>, instanceId: string): Promise<InstanceAccess | null> {
+/**
+ * The instance and the user's effective role, or null when it does not exist or the user has no access. The admin
+ * override (owner of every instance) only applies when the user has two-factor authentication on.
+ */
+export async function instanceAccess(
+  user: Pick<PublicUser, 'id' | 'role'>,
+  instanceId: string,
+  twoFactor = false,
+): Promise<InstanceAccess | null> {
   if (!UUID.test(instanceId)) return null;
   const [row] = await db
     .select({ instance: privateInstances, memberRole: instanceMembers.role })
@@ -56,7 +63,7 @@ export async function instanceAccess(user: Pick<PublicUser, 'id' | 'role'>, inst
   if (!row) return null;
   const memberRole = row.memberRole ?? null;
   if (memberRole) return { instance: row.instance, role: memberRole, memberRole };
-  if (hasRole(user, 'admin')) return { instance: row.instance, role: 'owner', memberRole: null };
+  if (hasRole(user, 'admin') && twoFactor) return { instance: row.instance, role: 'owner', memberRole: null };
   return null;
 }
 
@@ -69,8 +76,12 @@ export async function requireInstance(
   wanted: InstanceRole = 'member',
 ): Promise<InstanceAccess & { user: PublicUser }> {
   const user = requireUser(event);
-  const access = await instanceAccess(user, (event.params as { id?: string }).id ?? '');
-  if (!access) error(404, 'Esta instancia no existe o no tienes acceso.');
+  const access = await instanceAccess(user, (event.params as { id?: string }).id ?? '', event.locals.twoFactor);
+  if (!access) {
+    // An admin needs 2FA to moderate instances they are not a member of.
+    if (hasRole(user, 'admin') && !event.locals.twoFactor) redirect(303, `${TWO_FACTOR_SETUP}?obligatorio`);
+    error(404, 'Esta instancia no existe o no tienes acceso.');
+  }
   if (!atLeast(access.role, wanted)) error(403, 'Tu rol en esta instancia no permite hacer esto.');
   return { ...access, user };
 }

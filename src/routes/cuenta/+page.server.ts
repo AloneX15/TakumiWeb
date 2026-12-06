@@ -34,6 +34,7 @@ export const load: PageServerLoad = async (event) => {
     minecraftAccounts: await linkedAccounts(user.id),
     sessions: list.map((s) => ({ ...s, current: s.id === event.locals.sessionId })),
     welcome: event.url.searchParams.has('bienvenida'),
+    twoFactor: event.locals.twoFactor,
   };
 };
 
