@@ -71,8 +71,9 @@ marked *Publicada* appear. Category labels: `news` → Noticia, `update` → Act
 
 On start the launcher calls `GET /api/releases/latest` (stable channel) and compares the version with its own
 (semver; pre-releases such as `1.0.0-beta.1` sort before `1.0.0`). When the website has a newer one, a
-**"Nueva versión X"** box appears in the sidebar; clicking it opens the download link. Network errors are ignored
-silently.
+**"Nueva versión X"** box appears in the sidebar; clicking it opens the download for the user's system: the Windows
+installer (`download_url`), the macOS `.dmg` from `assets`, or the downloads page on Linux (where the user picks
+AppImage or `.deb`). Network errors are ignored silently.
 
 There is no automatic self-update yet (the launcher is not code-signed): the user downloads and runs the new
 installer.
@@ -83,11 +84,12 @@ The launcher repository has a `Release` workflow (`.github/workflows/release.yml
 pushed:
 
 1. Checks that the tag matches the version in `tauri.conf.json` and `Cargo.toml`.
-2. Builds the Windows NSIS installer (`TakumiLauncher_<version>_x64-setup.exe`).
-3. Creates the GitHub release with the installer. The **tag message** becomes the release notes (or GitHub
+2. Builds, in parallel: the Windows NSIS installer (`…_x64-setup.exe`), a universal macOS `.dmg` (Intel and Apple
+   Silicon) and, on Ubuntu 22.04, a Linux AppImage and `.deb`. None of them is code-signed yet.
+3. After the `release` environment is approved, creates the GitHub release with every file. The **tag message** becomes the release notes (or GitHub
    generates them if the tag has no message). Tags with a `-` (e.g. `v0.3.0-beta.1`) are marked as pre-release.
-4. Calls `POST {TAKUMI_WEB_URL}/api/releases` with the version, notes, GitHub download URL, file name, size,
-   SHA-256 and release URL. Tags with a `-` go to the **beta** channel, others to **stable**.
+4. Calls `POST {TAKUMI_WEB_URL}/api/releases` with the version, notes, the Windows installer (download URL, file
+   name, size, SHA-256), the other files in `assets` and the release URL. Tags with a `-` go to the **beta** channel, others to **stable**.
 
 To release version 0.2.0:
 
@@ -195,11 +197,19 @@ Header `Authorization: Bearer <token>`. Always `204`; it is idempotent.
   "download_url": "https://takumilabs.org/descargas/0.2.0/descargar",
   "page_url": "https://takumilabs.org/descargas",
   "sha256": "…",
-  "file_size": 4200000
+  "file_size": 4200000,
+  "assets": [
+    { "platform": "windows", "kind": "setup", "file_name": "TakumiLauncher_0.2.0_x64-setup.exe", "file_size": 4200000, "sha256": "…", "download_url": "https://takumilabs.org/descargas/0.2.0/descargar" },
+    { "platform": "macos", "kind": "dmg", "file_name": "TakumiLauncher_0.2.0_universal.dmg", "file_size": 9800000, "sha256": "…", "download_url": "https://takumilabs.org/descargas/0.2.0/descargar/dmg" },
+    { "platform": "linux", "kind": "appimage", "…": "…" },
+    { "platform": "linux", "kind": "deb", "…": "…" }
+  ]
 }
 ```
 
-`download_url` goes through the website so the download is counted, then redirects to the GitHub asset.
+`download_url`, `sha256` and `file_size` are the Windows installer (what launcher 0.1.0 reads). `assets` lists every
+file of the release, Windows included, in the order Windows, macOS, Linux. Every `download_url` goes through the
+website so the download is counted, then redirects to the GitHub asset.
 
 ### `POST /api/releases`
 
@@ -216,13 +226,28 @@ one with the same version.
   "file_size": 4200000,
   "sha256": "64 hex characters",
   "github_url": "https://github.com/AloneX15/TakumiLauncher/releases/tag/v0.2.0",
-  "publish": true
+  "publish": true,
+  "assets": [
+    {
+      "platform": "macos",
+      "kind": "dmg",
+      "file_name": "TakumiLauncher_0.2.0_universal.dmg",
+      "download_url": "https://github.com/AloneX15/TakumiLauncher/releases/download/v0.2.0/TakumiLauncher_0.2.0_universal.dmg",
+      "file_size": 9800000,
+      "sha256": "64 hex characters"
+    }
+  ]
 }
 ```
 
+`download_url` and the fields next to it are the **Windows** installer. `assets` (optional, up to 10) are the other
+files: `platform` is `windows`, `macos` or `linux`; `kind` (lowercase letters, digits and `-`; `setup` is reserved for
+the main installer) names the file in its download URL, `/descargas/<version>/descargar/<kind>`. The workflow sends
+`dmg`, `appimage` and `deb`. Files not listed are left alone, so a platform can be added to a published version.
+
 Only `version` (`1.2.3` or `1.2.3-beta.1`; a leading `v` is accepted) and `download_url` are required. URLs must be
 `https`. Answers `201` when created, `200` when updated, `400` for invalid data, `401` with a wrong token, `409` when
-the version is already published with a different `download_url` or `sha256`, and `503` when the server has no
+the version is already published with a different `download_url` or `sha256` (for the installer or any asset), and `503` when the server has no
 `RELEASE_API_TOKEN`.
 
 ### `GET /api/health`

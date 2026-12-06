@@ -2,7 +2,7 @@ import { error, fail, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { invalidateContent } from '$lib/server/cache';
 import { db } from '$lib/server/db';
-import { releases } from '$lib/server/db/schema';
+import { releaseAssets, releases } from '$lib/server/db/schema';
 import { requireUser } from '$lib/server/guards';
 import { readReleaseForm } from '$lib/server/release-form';
 import { upsertRelease, validateRelease } from '$lib/server/releases';
@@ -20,7 +20,18 @@ export const load: PageServerLoad = async (event) => {
   requireUser(event, 'editor');
   const release = await find(event.params.id);
   if (!release) error(404, 'Esta versión no existe.');
+  const assets = await db
+    .select({
+      platform: releaseAssets.platform,
+      kind: releaseAssets.kind,
+      fileName: releaseAssets.fileName,
+      fileSize: releaseAssets.fileSize,
+      downloads: releaseAssets.downloads,
+    })
+    .from(releaseAssets)
+    .where(eq(releaseAssets.releaseId, release.id));
   return {
+    assets,
     release: {
       id: release.id,
       version: release.version,

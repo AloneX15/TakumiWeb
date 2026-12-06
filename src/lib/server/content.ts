@@ -1,8 +1,16 @@
-import { and, desc, eq, isNotNull, lte, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import { compareVersions } from '$lib/validation';
 import { CONTENT_TTL, cached, memoize } from './cache';
 import { db } from './db';
-import { posts, releases, users, type PostCategory, type ReleaseChannel } from './db/schema';
+import {
+  posts,
+  releaseAssets,
+  releases,
+  users,
+  type PostCategory,
+  type ReleaseAsset,
+  type ReleaseChannel,
+} from './db/schema';
 import { renderMarkdown } from './markdown';
 
 // Everything here is public content read on almost every request (web pages,
@@ -51,14 +59,28 @@ export function getPublishedPost(slug: string) {
   });
 }
 
-/** Published releases, newest version first. */
+const PLATFORM_ORDER = { windows: 0, macos: 1, linux: 2 } as const;
+
+/** Published releases, newest version first, each with its installers for other platforms. */
 export function listPublishedReleases(channel?: ReleaseChannel) {
   return cached(`releases:${channel ?? ''}`, CONTENT_TTL, async () => {
     const where = channel
       ? and(isNotNull(releases.publishedAt), eq(releases.channel, channel))
       : isNotNull(releases.publishedAt);
     const rows = await db.select().from(releases).where(where);
-    return rows.sort((a, b) => compareVersions(b.version, a.version));
+    const assets = rows.length
+      ? await db.select().from(releaseAssets).where(inArray(releaseAssets.releaseId, rows.map((r) => r.id)))
+      : [];
+    const byRelease = new Map<string, ReleaseAsset[]>();
+    for (const asset of assets) byRelease.set(asset.releaseId, [...(byRelease.get(asset.releaseId) ?? []), asset]);
+    return rows
+      .map((row) => ({
+        ...row,
+        assets: (byRelease.get(row.id) ?? []).sort(
+          (a, b) => PLATFORM_ORDER[a.platform] - PLATFORM_ORDER[b.platform] || a.kind.localeCompare(b.kind),
+        ),
+      }))
+      .sort((a, b) => compareVersions(b.version, a.version));
   });
 }
 

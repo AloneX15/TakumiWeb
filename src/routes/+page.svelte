@@ -2,13 +2,20 @@
   import { onMount } from 'svelte';
   import Logo from '$lib/components/Logo.svelte';
   import PostCard from '$lib/components/PostCard.svelte';
+  import { PLATFORM_NAMES, detectPlatform, type Platform } from '$lib/downloads';
   import { formatBytes, formatDate } from '$lib/format';
 
   let { data } = $props();
+  /** Windows until the browser says otherwise (and when JavaScript is off). */
+  let platform = $state<Platform>('windows');
+  /** The visitor's file, or null when this release has none for their system (they go to /descargas). */
+  const ownFile = $derived(data.release?.downloads.find((d) => d.platform === platform) ?? null);
   let home: HTMLDivElement;
   let sceneHost: HTMLDivElement;
 
   onMount(() => {
+    const hint = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform;
+    platform = detectPlatform(navigator.userAgent, hint ?? navigator.platform) ?? 'windows';
     let disposed = false;
     let cleanup = () => {};
     // Keep animation libraries out of the server render and load them on demand.
@@ -103,12 +110,17 @@
       </p>
       <div class="row actions">
         {#if data.release}
-          <a class="btn primary large" href="/descargas/{data.release.version}/descargar" data-sveltekit-reload>
-            Descargar para Windows
-          </a>
+          {#if ownFile}
+            <a class="btn primary large" href={ownFile.href} data-sveltekit-reload>
+              Descargar para {PLATFORM_NAMES[platform]}
+            </a>
+          {:else}
+            <a class="btn primary large" href="/descargas">Descargas</a>
+          {/if}
           <span class="muted small">
             v{data.release.version} · {formatDate(data.release.publishedAt)}
-            {#if data.release.fileSize}· {formatBytes(data.release.fileSize)}{/if}
+            {#if ownFile?.fileSize}· {formatBytes(ownFile.fileSize)}{/if}
+            · <a href="/descargas">Otros sistemas</a>
           </span>
         {:else}
           <a class="btn primary large" href="/descargas">Descargas</a>

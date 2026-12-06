@@ -1,6 +1,8 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import ReleaseForm from '$lib/components/ReleaseForm.svelte';
+  import { PLATFORM_NAMES, kindLabel } from '$lib/downloads';
+  import { formatBytes } from '$lib/format';
 
   let { data, form } = $props();
   let confirmDelete = $state(false);
@@ -29,6 +31,27 @@
   />
 </div>
 
+{#if data.assets.length}
+  <section class="card assets">
+    <h3>Otros sistemas</h3>
+    <p class="muted small">
+      Archivos que publica el workflow de releases del launcher junto al instalador de Windows (el del formulario de
+      arriba). Se cambian publicando una versión nueva.
+    </p>
+    <ul>
+      {#each data.assets as asset (asset.kind)}
+        <li>
+          <strong>{PLATFORM_NAMES[asset.platform]}</strong> · {kindLabel(asset.kind)}
+          <span class="muted small">
+            · {asset.fileName}{#if asset.fileSize} · {formatBytes(asset.fileSize)}{/if}
+            · {new Intl.NumberFormat('es-ES').format(asset.downloads)} descargas
+          </span>
+        </li>
+      {/each}
+    </ul>
+  </section>
+{/if}
+
 <section class="card danger-zone">
   <div>
     <h3>Eliminar versión</h3>
@@ -46,6 +69,15 @@
 </section>
 
 <style>
+  .assets {
+    margin-top: 16px;
+  }
+
+  .assets ul {
+    margin: 10px 0 0;
+    padding-left: 18px;
+  }
+
   .alert {
     margin-bottom: 16px;
   }
