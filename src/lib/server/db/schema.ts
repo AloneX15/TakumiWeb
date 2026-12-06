@@ -18,6 +18,7 @@ import {
 export const roleEnum = pgEnum('role', ['user', 'editor', 'admin']);
 export const postCategoryEnum = pgEnum('post_category', ['news', 'update', 'blog']);
 export const releaseChannelEnum = pgEnum('release_channel', ['stable', 'beta']);
+export const releasePlatformEnum = pgEnum('release_platform', ['windows', 'macos', 'linux']);
 export const sessionKindEnum = pgEnum('session_kind', ['web', 'launcher']);
 export const loaderEnum = pgEnum('mod_loader', ['vanilla', 'fabric', 'forge', 'neoforge', 'quilt']);
 export const instanceRoleEnum = pgEnum('instance_role', ['owner', 'manager', 'member']);
@@ -26,6 +27,7 @@ export const filePolicyEnum = pgEnum('file_policy', ['enforced', 'default']);
 export type Role = (typeof roleEnum.enumValues)[number];
 export type PostCategory = (typeof postCategoryEnum.enumValues)[number];
 export type ReleaseChannel = (typeof releaseChannelEnum.enumValues)[number];
+export type ReleasePlatform = (typeof releasePlatformEnum.enumValues)[number];
 export type SessionKind = (typeof sessionKindEnum.enumValues)[number];
 export type ModLoader = (typeof loaderEnum.enumValues)[number];
 export type InstanceRole = (typeof instanceRoleEnum.enumValues)[number];
@@ -155,6 +157,30 @@ export const releases = pgTable(
     ...timestamps,
   },
   (t) => [uniqueIndex('releases_version_idx').on(t.version)],
+);
+
+/**
+ * Installers of a release besides the main one. The `releases` row keeps the Windows installer (what launchers
+ * already published know); macOS and Linux builds are here, one row per kind of file (`dmg`, `appimage`, `deb`…).
+ */
+export const releaseAssets = pgTable(
+  'release_assets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    releaseId: uuid('release_id')
+      .notNull()
+      .references(() => releases.id, { onDelete: 'cascade' }),
+    platform: releasePlatformEnum('platform').notNull(),
+    /** Kind of file, also used in its download URL: /descargas/<version>/descargar/<kind>. */
+    kind: varchar('kind', { length: 20 }).notNull(),
+    fileName: text('file_name').notNull(),
+    downloadUrl: text('download_url').notNull(),
+    fileSize: bigint('file_size', { mode: 'number' }),
+    sha256: varchar('sha256', { length: 64 }),
+    downloads: integer('downloads').notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex('release_assets_kind_idx').on(t.releaseId, t.kind)],
 );
 
 /** A private instance (event) whose game folder is managed from the website. */
@@ -387,6 +413,7 @@ export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type Post = typeof posts.$inferSelect;
 export type Release = typeof releases.$inferSelect;
+export type ReleaseAsset = typeof releaseAssets.$inferSelect;
 export type PrivateInstance = typeof privateInstances.$inferSelect;
 export type InstanceFile = typeof instanceFiles.$inferSelect;
 export type InstanceInvite = typeof instanceInvites.$inferSelect;

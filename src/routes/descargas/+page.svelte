@@ -1,12 +1,30 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { PLATFORM_NAMES, detectPlatform, kindLabel, shortKind, type Download, type Platform } from '$lib/downloads';
   import { formatBytes, formatDate } from '$lib/format';
 
   let { data } = $props();
+
+  const PLATFORMS: Platform[] = ['windows', 'macos', 'linux'];
+
+  /** Windows until the browser says otherwise (and when JavaScript is off). */
+  let platform = $state<Platform>('windows');
+  onMount(() => {
+    const hint = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform;
+    platform = detectPlatform(navigator.userAgent, hint ?? navigator.platform) ?? 'windows';
+  });
 
   const latest = $derived(data.releases.find((r) => r.channel === 'stable') ?? null);
   const latestBeta = $derived(
     data.releases[0] && data.releases[0].channel === 'beta' ? data.releases[0] : null,
   );
+
+  const filesFor = (downloads: Download[], target: Platform) => downloads.filter((d) => d.platform === target);
+  /** The file to offer first for a platform in a release: its first one (AppImage before .deb on Linux). */
+  const mainFor = (downloads: Download[], target: Platform) => filesFor(downloads, target)[0] ?? null;
+
+  const ownFiles = $derived(latest ? filesFor(latest.downloads, platform) : []);
+  const betaFile = $derived(latestBeta ? (mainFor(latestBeta.downloads, platform) ?? latestBeta.downloads[0]) : null);
 </script>
 
 <svelte:head>
@@ -16,7 +34,9 @@
 <div class="container page">
   <div class="page-head">
     <h1>Descargas</h1>
-    <p class="muted">Descarga Takumi Launcher para Windows. Al abrirlo te pedirá iniciar sesión con tu cuenta de Takumi.</p>
+    <p class="muted">
+      Descarga Takumi Launcher para Windows, macOS o Linux. Al abrirlo te pedirá iniciar sesión con tu cuenta de Takumi.
+    </p>
   </div>
 
   {#if latest}
@@ -24,27 +44,76 @@
       <div>
         <span class="badge success">Última versión</span>
         <h2>Takumi Launcher {latest.version}</h2>
-        <p class="muted small">
-          Publicada el {formatDate(latest.publishedAt)}
-          {#if latest.fileSize}· {formatBytes(latest.fileSize)}{/if}
-          {#if latest.fileName}· {latest.fileName}{/if}
-        </p>
-        {#if latest.sha256}
-          <p class="muted small hash">SHA-256: <code>{latest.sha256}</code></p>
-        {/if}
+        <p class="muted small">Publicada el {formatDate(latest.publishedAt)}</p>
       </div>
       <div class="spacer"></div>
       <div class="dl">
-        <a class="btn primary large" href="/descargas/{latest.version}/descargar" data-sveltekit-reload>Descargar para Windows</a>
-        {#if latestBeta}
-          <a class="small" href="/descargas/{latestBeta.version}/descargar" data-sveltekit-reload>o prueba la beta {latestBeta.version}</a>
+        {#if ownFiles.length}
+          <a class="btn primary large" href={ownFiles[0].href} data-sveltekit-reload>
+            Descargar para {PLATFORM_NAMES[platform]}
+          </a>
+          <span class="muted small">
+            {kindLabel(ownFiles[0].kind)}{#if ownFiles[0].fileSize}{' · '}{formatBytes(ownFiles[0].fileSize)}{/if}
+          </span>
+          {#each ownFiles.slice(1) as file (file.kind)}
+            <a class="small" href={file.href} data-sveltekit-reload>o {kindLabel(file.kind)}</a>
+          {/each}
+        {:else}
+          <p class="muted soon">Todavía no hay versión para {PLATFORM_NAMES[platform]}. Mira abajo los demás sistemas.</p>
+        {/if}
+        {#if latestBeta && betaFile}
+          <a class="small" href={betaFile.href} data-sveltekit-reload>o prueba la beta {latestBeta.version}</a>
         {/if}
       </div>
     </section>
-    <p class="muted small note">
-      El launcher aún no está firmado digitalmente: Windows SmartScreen puede mostrar un aviso. Pulsa «Más información» →
-      «Ejecutar de todas formas».
-    </p>
+
+    <div class="platforms">
+      {#each PLATFORMS as target (target)}
+        {@const files = filesFor(latest.downloads, target)}
+        <section class="card platform" class:current={target === platform}>
+          <h3>{PLATFORM_NAMES[target]}</h3>
+          {#if files.length}
+            <ul class="files">
+              {#each files as file (file.kind)}
+                <li>
+                  <a class="btn" href={file.href} data-sveltekit-reload>{kindLabel(file.kind)}</a>
+                  <span class="muted small">
+                    {#if file.fileSize}{formatBytes(file.fileSize)}{/if}
+                    {#if file.fileName}{' · '}{file.fileName}{/if}
+                  </span>
+                  {#if file.sha256}<code class="hash">SHA-256: {file.sha256}</code>{/if}
+                </li>
+              {/each}
+            </ul>
+            <div class="muted small howto">
+              {#if target === 'windows'}
+                <p>
+                  Ejecuta el instalador. El launcher aún no está firmado digitalmente: si Windows SmartScreen avisa, pulsa
+                  «Más información» → «Ejecutar de todas formas».
+                </p>
+              {:else if target === 'macos'}
+                <p>Abre el .dmg y arrastra Takumi Launcher a Aplicaciones.</p>
+                <p>
+                  Aún no está firmado por Apple. La primera vez, haz clic derecho sobre la app → «Abrir» → «Abrir». Si macOS
+                  no lo permite, ve a Ajustes del Sistema → Privacidad y seguridad → «Abrir igualmente».
+                </p>
+              {:else}
+                <p>
+                  <strong>AppImage</strong>: dale permiso de ejecución (clic derecho → Propiedades → «Permitir ejecutar»,
+                  o <code>chmod +x</code>) y ábrelo.
+                </p>
+                <p>
+                  <strong>.deb</strong>: ábrelo con tu gestor de software o instálalo con
+                  <code>sudo apt install ./archivo.deb</code>.
+                </p>
+              {/if}
+            </div>
+          {:else}
+            <p class="muted small">Próximamente.</p>
+          {/if}
+        </section>
+      {/each}
+    </div>
   {:else}
     <div class="card empty">Aún no hay ninguna versión publicada. ¡Vuelve pronto!</div>
   {/if}
@@ -53,13 +122,14 @@
     <h2 class="history-title">Historial de versiones</h2>
     <div class="history">
       {#each data.releases as release (release.version)}
+        {@const own = mainFor(release.downloads, platform) ?? release.downloads[0]}
         <details class="card release" open={release === data.releases[0]}>
           <summary>
             <strong>{release.version}</strong>
             {#if release.channel === 'beta'}<span class="badge warning">Beta</span>{/if}
             <span class="muted small">{formatDate(release.publishedAt)}</span>
             <span class="spacer"></span>
-            <a class="btn" href="/descargas/{release.version}/descargar" data-sveltekit-reload>Descargar</a>
+            <a class="btn" href={own.href} data-sveltekit-reload>Descargar</a>
           </summary>
           <div class="notes">
             {#if release.notesHtml}
@@ -67,6 +137,12 @@
             {:else}
               <p class="muted">Sin notas para esta versión.</p>
             {/if}
+            <p class="small files-line">
+              {#each release.downloads as file, i (file.kind)}
+                {#if i > 0}<span class="muted">{' · '}</span>{/if}
+                <a href={file.href} data-sveltekit-reload>{PLATFORM_NAMES[file.platform]} {shortKind(file.kind)}</a>
+              {/each}
+            </p>
             {#if release.githubUrl}
               <p class="small"><a href={release.githubUrl} target="_blank" rel="noopener noreferrer">Ver en GitHub</a></p>
             {/if}
@@ -92,20 +168,64 @@
     margin: 10px 0 4px;
   }
 
-  .hash code {
-    font-size: 11px;
-    overflow-wrap: anywhere;
-  }
-
   .dl {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    text-align: center;
   }
 
-  .note {
-    margin-top: 12px;
+  .soon {
+    max-width: 260px;
+    margin: 0;
+  }
+
+  .platforms {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+    margin-top: 16px;
+  }
+
+  .platform h3 {
+    margin: 0 0 12px;
+  }
+
+  .platform.current {
+    border-color: var(--accent);
+  }
+
+  .files {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .files li {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .hash {
+    font-size: 10.5px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  .howto {
+    margin-top: 14px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+
+  .howto p {
+    margin: 0 0 6px;
   }
 
   .history-title {
