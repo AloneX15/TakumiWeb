@@ -9,12 +9,16 @@ import { purgeExpiredTickets } from './instances/gate';
 import { purgeDeletedAccounts } from './account-deletion';
 import { purgeExpiredGameTokens } from './game-tokens';
 import { purgeOrphanTextures } from './skins';
+import { purgeExpiredChallenges } from './two-factor';
+import { encryptionKey } from './two-factor/secret-box';
 import { updateGateEverywhere } from './instances/gate-updates';
 import { findConflict, firstAdminIdentity } from './users';
 
 /** Apply pending migrations and create the first administrator from the environment. */
 export async function bootstrap() {
   checkOrigin();
+  // Fail at startup, not on the first sign-in with 2FA, when production has no key for the TOTP secrets.
+  if (!dev) encryptionKey();
   await runMigrations();
   await seedAdmin();
   await purgeExpired();
@@ -38,6 +42,7 @@ async function purgeExpired() {
   await purgeExpiredSessions();
   await purgeExpiredTickets();
   await purgeExpiredGameTokens();
+  await purgeExpiredChallenges();
   await purgeDeletedAccounts();
   // After the account purge, so the skins of accounts erased just now go in the same run.
   await purgeOrphanTextures();
@@ -65,6 +70,13 @@ async function seedAdmin() {
 
   const { username, email } = firstAdminIdentity();
   const password = env.ADMIN_PASSWORD ?? '';
+  if (!password && !dev) {
+    // The production setup: no password in the environment (docs/DEPLOY.md §11).
+    console.info(
+      '[takumi] Todavía no hay ningún administrador: regístrate en la web y asciende tu cuenta con SQL (docs/DEPLOY.md §11).',
+    );
+    return;
+  }
   const problem = checkUsername(username) ?? checkEmail(email) ?? checkPassword(password);
   if (problem) {
     console.warn(`[takumi] No hay ningún administrador. Define ADMIN_USERNAME, ADMIN_EMAIL y ADMIN_PASSWORD (${problem})`);

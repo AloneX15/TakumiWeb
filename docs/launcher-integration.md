@@ -36,7 +36,7 @@ launcher picks up the new name the next time it checks the session (`/api/launch
 
 | Step | Launcher | Website |
 | --- | --- | --- |
-| Sign in | `POST /api/launcher/login` with `{ user, password, device }` | Checks the password, creates a session of kind `launcher` (90 days) and returns a token |
+| Sign in | `POST /api/launcher/login` with `{ user, password, device, code? }` | Checks the password (and the two-factor code when the account has 2FA), creates a session of kind `launcher` (90 days) and returns a token |
 | Store | Token → OS credential store (Windows Credential Manager, service `TakumiLauncher`, entry `takumi-session`). Public profile → `session.json` in the app data folder | — |
 | Every start | `GET /api/launcher/me` with `Authorization: Bearer <token>` | Validates the token and renews it once less than half its lifetime remains |
 | Token rejected (401) | Deletes the token and `session.json`, shows the sign-in screen | — |
@@ -130,17 +130,28 @@ user.
 ### `POST /api/launcher/login`
 
 ```json
-{ "user": "steve or steve@example.com", "password": "…", "device": "TakumiLauncher 0.2.0 (windows)" }
+{ "user": "steve or steve@example.com", "password": "…", "device": "TakumiLauncher 0.2.0 (windows)", "code": "123456" }
 ```
+
+`code` is optional: only accounts with two-factor authentication (2FA) need it. It is the 6-digit code from the
+user's authenticator app or one of their single-use recovery codes (`xxxxx-xxxxx`).
 
 | Status | Body |
 | --- | --- |
 | 200 | `{ "token": "…", "expires_at": "2027-02-13T00:00:00.000Z", "user": { "id", "username", "email", "role" } }` |
 | 400 | Missing user or password |
 | 401 | `Usuario o contraseña incorrectos.` |
+| 401 | `{ "error": "Esta cuenta tiene activada la verificación en dos pasos…", "two_factor_required": true }`: right password, the account has 2FA and no `code` was sent |
+| 401 | `{ "error": "El código de verificación no es correcto.", "two_factor_required": true }`: wrong or already used code |
 | 403 | `Esta cuenta está suspendida. Motivo: …` |
 | 403 | `Esta cuenta se va a eliminar y se borrará definitivamente el … Si quieres recuperarla, escribe al soporte técnico (…) antes de esa fecha.` (deletion requested; only after the password matched) |
-| 429 | Too many attempts: 10 per 10 minutes per address and account, 50 per hour per account, 60 per 10 minutes per address |
+| 429 | Too many attempts: 10 per 10 minutes per address and account, 50 per hour per account, 60 per 10 minutes per address; and 10 two-factor codes per 10 minutes per account |
+
+**Two-factor authentication in the launcher.** When the response is `401` with `two_factor_required: true`, show a
+field for the code (with a "use a recovery code" option) and send the same request again with `code`. Keep the
+password in memory only for that retry. A code works once: do not retry automatically with the same one. Launchers
+that do not know `code` just show the `error` message, which tells the user to update. Existing launcher sessions are
+not affected when a user turns 2FA on. Editors and admins must have 2FA on to use their role on the website.
 
 ### `GET /api/launcher/me`
 

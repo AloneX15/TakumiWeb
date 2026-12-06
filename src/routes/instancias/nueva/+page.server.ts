@@ -1,5 +1,5 @@
 import { error, fail, redirect, type RequestEvent } from '@sveltejs/kit';
-import { requireUser } from '$lib/server/guards';
+import { TWO_FACTOR_SETUP, requireUser } from '$lib/server/guards';
 import { canCreateInstances } from '$lib/server/instances/access';
 import { createInstance, settingsFromForm } from '$lib/server/instances/service';
 import type { Actions, PageServerLoad } from './$types';
@@ -7,6 +7,7 @@ import type { Actions, PageServerLoad } from './$types';
 function creator(event: Pick<RequestEvent, 'locals' | 'url'>) {
   const user = requireUser(event);
   if (!canCreateInstances(user)) error(403, 'Tu cuenta no puede crear instancias privadas. Pídeselo a un administrador.');
+  if (!event.locals.twoFactor) redirect(303, `${TWO_FACTOR_SETUP}?obligatorio`);
   return user;
 }
 

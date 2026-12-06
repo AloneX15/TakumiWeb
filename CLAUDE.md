@@ -64,7 +64,20 @@ Antes de dar por terminado un cambio, comprueba que respeta todas estas reglas:
   `/srv/apps/takumiweb/compose.yml` en el VPS (y añadir en `.env` lo que haga falta) **antes** del merge que dependa
   de ello. Dilo en la descripción de la PR.
 - `MANIFEST_SIGNING_KEY` no cambia nunca: los launchers publicados llevan su clave pública.
+- `TOTP_ENCRYPTION_KEY` tampoco cambia: si se pierde, nadie con 2FA puede entrar hasta resetearlo.
+- En producción no se pasan `ADMIN_*`: el primer admin se registra en la web y se asciende por SQL
+  (`docs/DEPLOY.md` §11). No vuelvas a meter contraseñas en el entorno.
 - `ADDRESS_HEADER=X-Forwarded-For` y `XFF_DEPTH=1` (solo Caddy delante). Si se pone Cloudflare delante, `XFF_DEPTH=2`.
+
+### Autenticación y verificación en dos pasos (2FA)
+- Todo punto de entrada que acepte una contraseña debe exigir después el segundo factor si la cuenta tiene 2FA
+  (`verifySecondFactor` en `src/lib/server/two-factor/`). Hoy son `/login` (→ `/login/verificacion`) y
+  `POST /api/launcher/login` (campo `code`).
+- Los poderes de editor y admin exigen 2FA. Usa `requireUser(event, 'editor' | 'admin')`, que ya lo comprueba. Si
+  un privilegio depende del rol fuera de ese guard (como en `instances/access.ts`), compruébalo también con
+  `event.locals.twoFactor`.
+- Los secretos TOTP van cifrados (`two-factor/secret-box.ts`) y los códigos de recuperación, hasheados. No los
+  registres en logs ni los devuelvas por la API.
 
 ### Contrato con el launcher y los mods
 - No cambies rutas, métodos ni formato de petición o respuesta de `/api/launcher/*`, `/api/news`, `/api/releases*`,

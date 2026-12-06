@@ -1,7 +1,8 @@
 # Despliegue en producción
 
 Cómo se despliega TakumiWeb en el VPS: arquitectura, configuración, despliegue, rollback, copias de seguridad,
-migración de dominio y qué tener en cuenta al cambiar el repositorio ([§10](#10-cambios-en-el-repositorio)).
+migración de dominio, qué tener en cuenta al cambiar el repositorio ([§10](#10-cambios-en-el-repositorio)) y el alta
+del primer administrador con verificación en dos pasos ([§11](#11-primer-administrador-y-verificación-en-dos-pasos)).
 
 - VPS: Ubuntu 26.04, 1 vCPU, 2 GB de RAM (+2 GB de swap), 60 GB NVMe.
 - Dominio actual: `https://takumilabs.org`. Futuro: `https://takumimc.com` (ver [§9](#9-migración-de-dominio-a-takumimccom)).
@@ -84,11 +85,18 @@ sustituir las `${VARIABLES}` de `compose.yml`, y cada contenedor recibe solo las
 | `ORIGIN` | Sí | URL pública del sitio, p. ej. `https://takumilabs.org`. La única referencia al dominio. Sirve para la protección CSRF de los formularios y para las URL absolutas de la API. Tiene que ser `https` | — |
 | `RELEASE_API_TOKEN` | Sí | Secreto con el que el workflow de releases del launcher publica versiones (`POST /api/releases`). El mismo valor va en el secreto `TAKUMI_RELEASE_TOKEN` del repo del launcher | `openssl rand -base64 32 \| tr '+/' '-_' \| tr -d '='` |
 | `MANIFEST_SIGNING_KEY` | Sí | Clave privada Ed25519 (PKCS#8 DER en base64) que firma los manifiestos de las instancias privadas | `openssl genpkey -algorithm ed25519 -outform DER \| base64 -w0` o `node -e "console.log(require('crypto').generateKeyPairSync('ed25519').privateKey.export({type:'pkcs8',format:'der'}).toString('base64'))"` |
-| `ADMIN_USERNAME` | Primer arranque | Usuario del primer administrador (por defecto `admin`) | — |
-| `ADMIN_EMAIL` | Primer arranque | Correo del primer administrador (por defecto `admin@<host de ORIGIN>`) | — |
-| `ADMIN_PASSWORD` | Primer arranque | Contraseña del primer administrador (mínimo 8 caracteres). Solo se usa mientras no exista ningún admin; después puedes quitarla de `.env` | `openssl rand -base64 18` |
+| `TOTP_ENCRYPTION_KEY` | Sí | Clave AES-256 que cifra en la base de datos los secretos de la verificación en dos pasos (2FA) | `openssl rand -base64 32` |
 | `SUPPORT_EMAIL` | No | Correo de soporte que ven los usuarios que borran su cuenta | — |
 | `TAKUMIWEB_TAG` | No | Etiqueta de la imagen. Vacío = `latest`. Solo para rollback (§6) | — |
+
+`ADMIN_USERNAME`, `ADMIN_EMAIL` y `ADMIN_PASSWORD` **no se usan en producción** (el `compose.yml` no los pasa): así
+ninguna contraseña queda en `.env`, en `docker inspect` ni en el entorno del proceso. El primer administrador se crea
+como se explica en [§11](#11-primer-administrador-y-verificación-en-dos-pasos).
+
+> [!IMPORTANT]
+> **`TOTP_ENCRYPTION_KEY`**: guárdala junto a `MANIFEST_SIGNING_KEY` en el gestor de contraseñas. Si se pierde o
+> cambia, la verificación en dos pasos deja de funcionar para todos (nadie con 2FA puede entrar) hasta resetearla
+> ([§11](#11-primer-administrador-y-verificación-en-dos-pasos)). No afecta a nada más.
 
 > [!WARNING]
 > **`MANIFEST_SIGNING_KEY` no debe cambiar nunca.** El launcher lleva compilada la clave pública correspondiente
@@ -272,8 +280,7 @@ los launchers antiguos (y para Takumi Gate y el mod de skins, que usan la URL co
   ```
 
   Recarga Caddy (`docker exec <contenedor de caddy> caddy reload --config /etc/caddy/Caddyfile`).
-- [ ] En `/srv/apps/takumiweb/.env`: `ORIGIN=https://takumimc.com` (y `ADMIN_EMAIL`/`SUPPORT_EMAIL` si usan el dominio
-  viejo). Aplica con `docker compose up -d web` (Compose recrea el contenedor al cambiar el entorno).
+- [ ] En `/srv/apps/takumiweb/.env`: `ORIGIN=https://takumimc.com` (y `SUPPORT_EMAIL` si usa el dominio viejo). Aplica con `docker compose up -d web` (Compose recrea el contenedor al cambiar el entorno).
 - [ ] Variable de GitHub `PUBLIC_URL=https://takumimc.com`.
 
 **Efectos en cookies y sesiones**
@@ -340,7 +347,7 @@ cd /tmp/takumiweb-prueba
 cat > .env <<'ENV'
 POSTGRES_PASSWORD=prueba-local
 ORIGIN=https://takumiweb.test
-ADMIN_PASSWORD=prueba-local-123
+TOTP_ENCRYPTION_KEY=<openssl rand -base64 32>
 RELEASE_API_TOKEN=prueba
 MANIFEST_SIGNING_KEY=<clave de prueba generada como en §3, nunca la de producción>
 TAKUMIWEB_TAG=localtest
@@ -357,3 +364,55 @@ docker stats --no-stream takumiweb takumiweb-db
 # Limpieza
 docker compose down -v && docker network rm web
 ```
+
+## 11. Primer administrador y verificación en dos pasos
+
+### Crear el primer administrador
+
+En producción no se crea ningún administrador desde variables de entorno. Después del primer despliegue:
+
+1. Regístrate en `https://<tu dominio>/registro` como cualquier usuario. Usa un nombre que no sea obvio (no `admin`)
+   y una contraseña larga de tu gestor de contraseñas. Mientras no haya ningún administrador, nadie puede registrarse
+   como `admin`.
+2. En el VPS, asciende esa cuenta (comprueba que devuelve exactamente una fila):
+
+   ```bash
+   docker exec takumiweb-db psql -U takumi -d takumi -c      "update users set role = 'admin' where lower(username) = lower('TU_USUARIO') returning username, role;"
+   ```
+
+3. Recarga la web y entra en `/admin`: te mandará a **activar la verificación en dos pasos**, que es obligatoria
+   para administradores y editores. Escanea el QR con tu app de autenticación y **guarda los códigos de recuperación**.
+
+A partir de ahí, los demás administradores y editores se nombran desde **Admin → Usuarios**.
+
+### Cómo funciona la verificación en dos pasos (2FA)
+
+- Disponible para todos los usuarios en **Mi cuenta → Verificación en dos pasos** (`/cuenta/dos-pasos`). Funciona
+  con cualquier app TOTP: Google Authenticator, Microsoft Authenticator, Aegis, 2FAS, 1Password, Bitwarden…
+- **Obligatoria para administradores y editores.** Sin ella pueden iniciar sesión, pero el panel, la creación de
+  instancias y la moderación de instancias ajenas les mandan a activarla.
+- Al activarla se muestran 10 **códigos de recuperación** de un solo uso. Se pueden regenerar desde la misma página.
+- Inicio de sesión en la web: contraseña y, después, el código de la app o uno de recuperación (`/login/verificacion`).
+- Launcher: `POST /api/launcher/login` acepta un campo `code` (ver
+  [launcher-integration.md](launcher-integration.md#post-apilauncherlogin)). Las versiones del launcher que todavía no
+  piden el código muestran el mensaje de error y no pueden iniciar sesión en cuentas con 2FA. Las sesiones que ya
+  tuvieran abiertas siguen funcionando.
+- Los secretos se guardan cifrados (AES-256-GCM con `TOTP_ENCRYPTION_KEY`) y cada código sirve una sola vez.
+  Hay un máximo de 10 intentos de código cada 10 minutos por cuenta, y 5 por inicio de sesión.
+
+### Recuperación: usuario sin móvil ni códigos
+
+- **Desde el panel:** en **Admin → Usuarios → (usuario) → Verificación en dos pasos → Desactivar**. Comprueba antes
+  que quien lo pide es el dueño de la cuenta (por ejemplo, que te escriba desde el correo de la cuenta). La acción
+  queda en el log (`docker logs takumiweb`) con el nombre del administrador.
+- **Si el único administrador pierde el acceso** (o se perdió `TOTP_ENCRYPTION_KEY`), desde el VPS:
+
+  ```bash
+  docker exec takumiweb-db psql -U takumi -d takumi -c     "with u as (update users set totp_secret = null, totp_enabled_at = null, totp_last_step = null
+                where lower(username) = lower('TU_USUARIO') returning id)
+     delete from recovery_codes where user_id in (select id from u);"
+  ```
+
+  Para resetear a **todos** los usuarios (por ejemplo, tras perder la clave), quita el `where` del `update` y
+  ejecuta además `delete from recovery_codes;`.
+

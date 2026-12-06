@@ -2,6 +2,8 @@ import { fail, redirect } from '@sveltejs/kit';
 import { SESSION_COOKIE, checkCredentials, cookieOptions, createSession, deleteSession } from '$lib/server/auth';
 import { clientKey, safeNext } from '$lib/server/guards';
 import { RATE_LIMIT_MESSAGE, takeLoginAttempt } from '$lib/server/rate-limit';
+import { createChallenge } from '$lib/server/two-factor';
+import { CHALLENGE_COOKIE, challengeCookieOptions } from '$lib/server/two-factor/cookie';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals, url }) => {
@@ -19,6 +21,13 @@ export const actions: Actions = {
 
     const result = await checkCredentials(login, password);
     if (!result.ok) return fail(result.status, { login, error: result.message });
+
+    // With 2FA on, the password alone opens nothing: the session is created once the code is checked.
+    if (result.user.totpEnabledAt) {
+      const { token, expiresAt } = await createChallenge(result.user.id);
+      event.cookies.set(CHALLENGE_COOKIE, token, challengeCookieOptions(expiresAt));
+      redirect(303, `/login/verificacion${event.url.search}`);
+    }
 
     // The new cookie replaces any previous one: close that session instead of leaving it orphaned.
     const previous = event.cookies.get(SESSION_COOKIE);

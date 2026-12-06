@@ -72,12 +72,14 @@ export const handle: Handle = async ({ event, resolve }) => {
   const token = event.cookies.get(SESSION_COOKIE);
   event.locals.user = null;
   event.locals.sessionId = null;
+  event.locals.twoFactor = false;
 
   if (token) {
     const result = await validateSession(token, 'web');
     if (result) {
       event.locals.user = publicUser(result.user);
       event.locals.sessionId = result.session.id;
+      event.locals.twoFactor = !!result.user.totpEnabledAt;
       // Keep the cookie in step with a renewed session.
       event.cookies.set(SESSION_COOKIE, token, cookieOptions(result.session.expiresAt));
     } else {

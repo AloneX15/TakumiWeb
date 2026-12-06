@@ -52,6 +52,14 @@ export const users = pgTable(
      */
     deletionRequestedAt: timestamp('deletion_requested_at', { withTimezone: true }),
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    /**
+     * Two-factor authentication (TOTP). The secret is encrypted (see two-factor/secret-box.ts). A secret without
+     * `totpEnabledAt` is a setup the user has not confirmed yet.
+     */
+    totpSecret: text('totp_secret'),
+    totpEnabledAt: timestamp('totp_enabled_at', { withTimezone: true }),
+    /** Last 30-second step accepted, so a code cannot be used twice. */
+    totpLastStep: bigint('totp_last_step', { mode: 'number' }),
     ...timestamps,
   },
   (t) => [
@@ -75,6 +83,39 @@ export const sessions = pgTable(
     ...timestamps,
   },
   (t) => [index('sessions_user_idx').on(t.userId)],
+);
+
+/** Single-use recovery codes for two-factor authentication. Only their SHA-256 is stored. */
+export const recoveryCodes = pgTable(
+  'recovery_codes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: varchar('code_hash', { length: 64 }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index('recovery_codes_user_idx').on(t.userId)],
+);
+
+/**
+ * A sign-in whose password was right and still needs the second factor. The id is the SHA-256 of the token kept
+ * in the browser cookie; it lasts a few minutes and allows a few attempts.
+ */
+export const loginChallenges = pgTable(
+  'login_challenges',
+  {
+    id: varchar('id', { length: 64 }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    ...timestamps,
+  },
+  (t) => [index('login_challenges_user_idx').on(t.userId)],
 );
 
 export const posts = pgTable(

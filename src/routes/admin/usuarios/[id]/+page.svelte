@@ -25,6 +25,7 @@
     <span class="badge" class:accent={user.role !== 'user'}>{ROLE_LABELS[user.role]}</span>
     {#if user.bannedAt}<span class="badge danger">Suspendido</span>{/if}
     {#if user.deletionRequestedAt}<span class="badge danger">Eliminación pendiente</span>{/if}
+    {#if user.twoFactor}<span class="badge success">2FA</span>{/if}
     {#if data.self}<span class="badge">Tú</span>{/if}
   </div>
   <p class="muted small">
@@ -93,6 +94,31 @@
     </form>
   </section>
 </div>
+
+<section class="card block">
+  <h3>Verificación en dos pasos</h3>
+  {#if message('twoFactor')}<div class="alert {message('twoFactor')?.kind}">{message('twoFactor')?.text}</div>{/if}
+  {#if !user.twoFactor}
+    <p class="muted small">
+      No la tiene activada.{#if user.role !== 'user'} Su rol la exige: hasta que la active no podrá usar el panel.{/if}
+    </p>
+  {:else if data.self}
+    <p class="muted small">Activada. Gestiona la tuya desde <a href="/cuenta/dos-pasos">Mi cuenta</a>.</p>
+  {:else}
+    <p class="muted small">
+      Activada. Desbloquéala solo si el usuario ha perdido el móvil y sus códigos de recuperación, y después de
+      comprobar que es él (por ejemplo, escribiéndote desde el correo de la cuenta, {user.email}). Podrá entrar solo con
+      su contraseña y volver a activarla.
+    </p>
+    <form method="POST" action="?/resetTwoFactor" class="row" use:enhance>
+      <label class="check small">
+        <input type="checkbox" name="logout" checked />
+        <span>Cerrar también todas sus sesiones</span>
+      </label>
+      <button class="btn danger">Desactivar su verificación en dos pasos</button>
+    </form>
+  {/if}
+</section>
 
 <section class="card block">
   <h3>Skin y capa</h3>
