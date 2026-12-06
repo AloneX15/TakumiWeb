@@ -124,11 +124,12 @@ Production (VPS, Caddy, GitHub Actions → ghcr.io): **[docs/DEPLOY.md](docs/DEP
 ### Docker Compose (local testing: web + PostgreSQL)
 
 ```bash
-cat > .env <<'EOF'
+cat > .env <<EOF
 POSTGRES_PASSWORD=change-me
 ORIGIN=http://localhost:3000
 ADMIN_PASSWORD=change-me-too
 RELEASE_API_TOKEN=generate-a-long-random-value
+TOTP_ENCRYPTION_KEY=$(openssl rand -base64 32)
 EOF
 docker compose up -d --build
 ```

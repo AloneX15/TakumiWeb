@@ -21,6 +21,8 @@ services:
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
       # Private instances: manifest signing key, file storage and upload size (mods are large).
       MANIFEST_SIGNING_KEY: ${MANIFEST_SIGNING_KEY:-}
+      # Encrypts the two-factor (TOTP) secrets. The image runs in production mode, so it is required.
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?define TOTP_ENCRYPTION_KEY in .env (openssl rand -base64 32)}
       STORAGE_DIR: /app/data/storage
       BODY_SIZE_LIMIT: 600M
       # Real client IPs for rate limiting. Only correct when every request comes through exactly
