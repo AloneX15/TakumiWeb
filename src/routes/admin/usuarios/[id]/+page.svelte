@@ -1,5 +1,6 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
+  import { deletionDaysLeft, deletionDeadline } from '$lib/account-deletion';
   import { ROLE_LABELS, formatDate, formatDateTime } from '$lib/format';
   import { USERNAME_RULE } from '$lib/validation';
 
@@ -23,6 +24,7 @@
     <h1>{user.username}</h1>
     <span class="badge" class:accent={user.role !== 'user'}>{ROLE_LABELS[user.role]}</span>
     {#if user.bannedAt}<span class="badge danger">Suspendido</span>{/if}
+    {#if user.deletionRequestedAt}<span class="badge danger">Eliminación pendiente</span>{/if}
     {#if data.self}<span class="badge">Tú</span>{/if}
   </div>
   <p class="muted small">
@@ -30,6 +32,22 @@
     publicaciones
   </p>
 </div>
+
+{#if message('restore')}<div class="alert {message('restore')?.kind} top">{message('restore')?.text}</div>{/if}
+{#if user.deletionRequestedAt}
+  <section class="card block restore">
+    <h3>El usuario pidió eliminar su cuenta</h3>
+    <p class="muted small">
+      Lo pidió el {formatDateTime(user.deletionRequestedAt)}. La cuenta está bloqueada y se borrará definitivamente el
+      <strong>{formatDate(deletionDeadline(user.deletionRequestedAt))}</strong>
+      (quedan {deletionDaysLeft(user.deletionRequestedAt)} días). Recupérala solo si te lo pide el propio usuario desde el
+      correo de la cuenta ({user.email}).
+    </p>
+    <form method="POST" action="?/restore" use:enhance>
+      <button class="primary">Recuperar cuenta</button>
+    </form>
+  </section>
+{/if}
 
 {#if data.created && !form}<div class="alert success top">Usuario creado.</div>{/if}
 
@@ -75,6 +93,28 @@
     </form>
   </section>
 </div>
+
+<section class="card block">
+  <h3>Skin y capa</h3>
+  {#if message('skin')}<div class="alert {message('skin')?.kind}">{message('skin')?.text}</div>{/if}
+  {#if data.skin.skin || data.skin.cape}
+    <div class="row textures">
+      {#each [['skin', data.skin.skin], ['cape', data.skin.cape]] as [kind, sha] (kind)}
+        {#if sha}
+          <div class="texture">
+            <img src="/api/skins/textures/{sha}.png" alt={kind === 'skin' ? 'Skin' : 'Capa'} />
+            <form method="POST" action="?/clearSkin" use:enhance>
+              <input type="hidden" name="kind" value={kind} />
+              <button class="ghost danger">{kind === 'skin' ? 'Retirar skin' : 'Retirar capa'}</button>
+            </form>
+          </div>
+        {/if}
+      {/each}
+    </div>
+  {:else}
+    <p class="muted">No ha subido skin ni capa.</p>
+  {/if}
+</section>
 
 <section class="card block">
   <h3>Sesiones abiertas ({data.sessions.length})</h3>
@@ -145,6 +185,33 @@
 {/if}
 
 <style>
+  .textures {
+    gap: 24px;
+    align-items: flex-start;
+  }
+
+  .texture {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .texture img {
+    width: 128px;
+    image-rendering: pixelated;
+    background: var(--surface-2, transparent);
+    border-radius: 6px;
+  }
+
+  .restore {
+    border-color: var(--accent);
+  }
+
+  .restore p {
+    margin-bottom: 14px;
+  }
+
   .title {
     margin-top: 6px;
   }

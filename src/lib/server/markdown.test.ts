@@ -15,7 +15,7 @@ describe('renderMarkdown', () => {
   });
 
   it('opens external links in a new tab', () => {
-    expect(renderMarkdown('[web](https://takumilabs.org)')).toContain('rel="noopener noreferrer"');
+    expect(renderMarkdown('[web](https://example.com)')).toContain('rel="noopener noreferrer"');
   });
 
   it('keeps relative links but drops protocol-relative ones', () => {

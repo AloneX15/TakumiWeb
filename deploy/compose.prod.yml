@@ -1,0 +1,98 @@
+# PRODUCCIÓN — copia exacta de /srv/apps/takumiweb/compose.yml en el VPS (ver docs/DEPLOY.md).
+#
+# El VPS no compila nada: GitHub Actions publica la imagen en ghcr.io y el despliegue solo ejecuta
+# `docker compose pull && docker compose up -d` en /srv/apps/takumiweb.
+#
+# Los secretos están en /srv/apps/takumiweb/.env (nunca en el repositorio). Docker Compose lee ese fichero
+# solo para sustituir las ${VARIABLES} de aquí abajo; cada contenedor recibe únicamente las que necesita.
+#
+# Caddy (otro proyecto de Compose) termina TLS y reenvía a takumiweb:3000 por la red externa `web`.
+# Ningún puerto se publica en el host.
+
+services:
+  web:
+    # TAKUMIWEB_TAG permite volver a una versión concreta (el sha del commit) sin tocar este fichero.
+    image: ghcr.io/alonex15/takumiweb:${TAKUMIWEB_TAG:-latest}
+    container_name: takumiweb
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://takumi:${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}@db:5432/takumi
+      ORIGIN: ${ORIGIN:?Falta ORIGIN en .env (URL pública, p. ej. https://ejemplo.com)}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      RELEASE_API_TOKEN: ${RELEASE_API_TOKEN:?Falta RELEASE_API_TOKEN en .env}
+      MANIFEST_SIGNING_KEY: ${MANIFEST_SIGNING_KEY:?Falta MANIFEST_SIGNING_KEY en .env}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      STORAGE_DIR: /app/data/storage
+      # Techo de adapter-node para la subida de archivos de instancia, que va por streaming al disco. El resto de
+      # peticiones tienen un límite de 8 MB en la propia app (src/hooks.server.ts).
+      BODY_SIZE_LIMIT: 600M
+      # IP real del cliente para el rate limiting. Caddy es el único proxy y añade la IP del cliente a
+      # X-Forwarded-For, así que la profundidad es 1. Si algún día se pone otro proxy delante (p. ej. Cloudflare),
+      # hay que subir XFF_DEPTH al número de proxies de confianza (Cloudflare + Caddy = 2).
+      ADDRESS_HEADER: X-Forwarded-For
+      XFF_DEPTH: '1'
+      # Conexiones a PostgreSQL. 5 es el valor por defecto y basta para 1 vCPU.
+      DATABASE_POOL_SIZE: '5'
+      # Apagado limpio: al recibir SIGTERM deja de aceptar conexiones y espera hasta 25 s a las peticiones en curso
+      # (por debajo de stop_grace_period, para que Docker no lo mate antes).
+      SHUTDOWN_TIMEOUT: '25'
+      # Heap de V8 acotado para dejar margen dentro de mem_limit (buffers, Argon2, streams).
+      NODE_OPTIONS: --max-old-space-size=384
+    volumes:
+      - storage:/app/data/storage
+    networks:
+      - web
+      - interno
+    depends_on:
+      db:
+        condition: service_healthy
+    mem_limit: 768m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+  db:
+    image: postgres:17-alpine
+    container_name: takumiweb-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: takumi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: takumi
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - interno
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U takumi -d takumi']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    mem_limit: 384m
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+volumes:
+  pgdata:
+  storage:
+
+networks:
+  # Compartida con Caddy. Se crea una vez en el VPS: docker network create web
+  web:
+    external: true
+  # Solo web ↔ db, sin salida a Internet ni acceso desde fuera.
+  interno:
+    internal: true

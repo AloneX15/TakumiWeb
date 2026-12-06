@@ -20,7 +20,13 @@ export const load: PageServerLoad = async (event) => {
   const where = and(
     q ? or(ilike(users.username, pattern), ilike(users.email, pattern)) : undefined,
     role ? eq(users.role, role) : undefined,
-    status === 'suspendidos' ? isNotNull(users.bannedAt) : status === 'activos' ? isNull(users.bannedAt) : undefined,
+    status === 'suspendidos'
+      ? isNotNull(users.bannedAt)
+      : status === 'eliminando'
+        ? isNotNull(users.deletionRequestedAt)
+        : status === 'activos'
+          ? and(isNull(users.bannedAt), isNull(users.deletionRequestedAt))
+          : undefined,
   );
 
   const [list, [{ total }]] = await Promise.all([
@@ -31,6 +37,7 @@ export const load: PageServerLoad = async (event) => {
         email: users.email,
         role: users.role,
         bannedAt: users.bannedAt,
+        deletionRequestedAt: users.deletionRequestedAt,
         createdAt: users.createdAt,
         lastLoginAt: users.lastLoginAt,
       })

@@ -3,6 +3,7 @@ import { and, eq, gt, lt, sql } from 'drizzle-orm';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { db } from './db';
 import { sessions, users, type Role, type SessionKind, type User } from './db/schema';
+import { pendingDeletionMessage } from './support';
 
 const DAY = 24 * 60 * 60 * 1000;
 const LIFETIME: Record<SessionKind, number> = { web: 30 * DAY, launcher: 90 * DAY };
@@ -61,7 +62,7 @@ export async function validateSession(token: string | undefined | null, kind: Se
     .innerJoin(users, eq(sessions.userId, users.id))
     .where(and(eq(sessions.id, id), eq(sessions.kind, kind), gt(sessions.expiresAt, new Date())))
     .limit(1);
-  if (!row || row.user.bannedAt) return null;
+  if (!row || row.user.bannedAt || row.user.deletionRequestedAt) return null;
 
   const now = Date.now();
   const remaining = row.session.expiresAt.getTime() - now;
@@ -111,6 +112,10 @@ export async function checkCredentials(login: string, password: string): Promise
   const user = await findUserByLogin(login);
   const valid = await verifyPassword(user?.passwordHash ?? null, password);
   if (!user || !valid) return { ok: false, status: 401, message: 'Usuario o contraseña incorrectos.' };
+  // Only after the password matched, so nobody can probe whether an account is being deleted.
+  if (user.deletionRequestedAt) {
+    return { ok: false, status: 403, message: pendingDeletionMessage(user.deletionRequestedAt) };
+  }
   if (user.bannedAt) {
     const reason = user.banReason ? ` Motivo: ${user.banReason}` : '';
     return { ok: false, status: 403, message: `Esta cuenta está suspendida.${reason}` };

@@ -16,6 +16,7 @@ export const load: LayoutServerLoad = async (event) => {
       currentVersion: instance.currentVersion,
       dirty: instance.dirty,
       quotaBytes: instance.quotaBytes,
+      imageSha: instance.imageSha,
       createdAt: instance.createdAt,
     },
     role,

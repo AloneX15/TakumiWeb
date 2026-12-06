@@ -35,9 +35,9 @@ describe('safeNext', () => {
   });
 
   it('never returns a value that resolves off-site', () => {
-    const base = 'https://takumilabs.org/login';
+    const base = 'https://example.com/login';
     for (const value of ['/\t/evil.example', '//evil.example', '/./\t/x', '/..//evil.example']) {
-      expect(new URL(safeNext(value), base).origin).toBe('https://takumilabs.org');
+      expect(new URL(safeNext(value), base).origin).toBe('https://example.com');
     }
   });
 });

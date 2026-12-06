@@ -1,9 +1,16 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
+  import { DELETION_GRACE_DAYS } from '$lib/account-deletion';
+  import SkinCard from '$lib/components/SkinCard.svelte';
   import { ROLE_LABELS, formatDate, formatDateTime } from '$lib/format';
 
   let { data, form } = $props();
   const user = $derived(data.user!);
+  // Stays open after a failed attempt so the error is visible.
+  let confirming = $state(false);
+  $effect(() => {
+    if (form?.action === 'delete') confirming = true;
+  });
 
   function message(action: string) {
     if (form?.action !== action) return null;
@@ -103,6 +110,8 @@
     </section>
   </div>
 
+  <SkinCard initial={data.skin} accounts={data.minecraftAccounts} notice={message('skin')} />
+
   <section class="card sessions">
     <div class="row">
       <div>
@@ -139,6 +148,48 @@
         </li>
       {/each}
     </ul>
+  </section>
+
+  <section class="card danger-zone">
+    <h3>Eliminar mi cuenta</h3>
+    <p class="muted small">
+      Se cerrará tu sesión en la web y en todos los launchers, y no podrás volver a entrar ni jugar a las instancias
+      privadas. La cuenta se borra definitivamente a los {DELETION_GRACE_DAYS} días; hasta entonces el soporte técnico
+      puede recuperarla si se lo pides. Tu usuario <strong>{user.username}</strong> queda reservado durante ese tiempo.
+    </p>
+    {#if data.owned.shared.length}
+      <div class="alert error">
+        Eres el único propietario de
+        {data.owned.shared.map((i) => `«${i.name}»`).join(', ')}. Nombra a otro propietario en Miembros o elimina esas
+        instancias antes de borrar tu cuenta.
+      </div>
+    {:else}
+      {#if data.owned.solo.length}
+        <p class="muted small">
+          También se borrarán contigo tus instancias privadas sin otros miembros:
+          {data.owned.solo.map((i) => `«${i.name}»`).join(', ')}.
+        </p>
+      {/if}
+      {#if !confirming}
+        <button class="danger" onclick={() => (confirming = true)}>Quiero eliminar mi cuenta</button>
+      {:else}
+        <form method="POST" action="?/deleteAccount" class="stack" use:enhance>
+          {#if message('delete')}<div class="alert {message('delete')?.kind}">{message('delete')?.text}</div>{/if}
+          <label class="field">
+            <span>Escribe tu nombre de usuario (<strong>{user.username}</strong>) para confirmar</span>
+            <input name="confirm" autocomplete="off" spellcheck="false" required />
+          </label>
+          <label class="field">
+            <span>Contraseña</span>
+            <input name="password" type="password" autocomplete="current-password" required />
+          </label>
+          <div class="row">
+            <button class="danger">Eliminar mi cuenta</button>
+            <button type="button" class="ghost" onclick={() => (confirming = false)}>Cancelar</button>
+          </div>
+        </form>
+      {/if}
+    {/if}
   </section>
 </div>
 
@@ -198,6 +249,16 @@
 
   .sessions .alert {
     margin-top: 14px;
+  }
+
+  .danger-zone {
+    margin-top: 16px;
+    border-color: var(--danger);
+  }
+
+  .danger-zone p,
+  .danger-zone .alert {
+    margin-bottom: 14px;
   }
 
   ul {

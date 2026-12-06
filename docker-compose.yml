@@ -1,6 +1,8 @@
-# docker compose up -d   → web on http://127.0.0.1:3000 with its own PostgreSQL.
-# Put a reverse proxy with HTTPS (Caddy, Nginx, Traefik…) on the same host in front of it for
-# takumilabs.org. The app port is bound to loopback only: it must not be reachable without the proxy.
+# LOCAL DEVELOPMENT AND TESTING ONLY — this is NOT the production file. Production uses deploy/compose.prod.yml
+# (prebuilt image from ghcr.io, Caddy in front, no published ports); see docs/DEPLOY.md.
+#
+# docker compose up -d --build   → builds the image here and serves it on http://127.0.0.1:3000 with its own
+# PostgreSQL. The app port is bound to loopback only.
 services:
   web:
     build: .
@@ -11,11 +13,12 @@ services:
       - '127.0.0.1:3000:3000'
     environment:
       DATABASE_URL: postgres://takumi:${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD in .env}@db:5432/takumi
-      ORIGIN: ${ORIGIN:?define ORIGIN in .env (public URL, e.g. https://takumilabs.org)}
+      ORIGIN: ${ORIGIN:-http://localhost:3000}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@takumilabs.org}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       RELEASE_API_TOKEN: ${RELEASE_API_TOKEN:-}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
       # Private instances: manifest signing key, file storage and upload size (mods are large).
       MANIFEST_SIGNING_KEY: ${MANIFEST_SIGNING_KEY:-}
       STORAGE_DIR: /app/data/storage

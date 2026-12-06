@@ -46,6 +46,11 @@ export const users = pgTable(
     role: roleEnum('role').notNull().default('user'),
     bannedAt: timestamp('banned_at', { withTimezone: true }),
     banReason: text('ban_reason'),
+    /**
+     * Set when the user asks to delete their account. The account is locked at once and erased
+     * `DELETION_GRACE_DAYS` later; until then support can restore it.
+     */
+    deletionRequestedAt: timestamp('deletion_requested_at', { withTimezone: true }),
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
     ...timestamps,
   },
@@ -133,6 +138,14 @@ export const privateInstances = pgTable('private_instances', {
   gateKeyHash: varchar('gate_key_hash', { length: 64 }).unique(),
   /** Last characters of the server key, so organizers can tell keys apart. */
   gateKeyHint: varchar('gate_key_hint', { length: 8 }),
+  /** Last time the event server's Takumi Gate called the website with this instance's key (it polls every 30 s). */
+  gateSeenAt: timestamp('gate_seen_at', { withTimezone: true }),
+  /** Takumi Gate version that server reported (its user-agent), e.g. "0.1.0". */
+  gateSeenVersion: varchar('gate_seen_version', { length: 40 }),
+  /** Cover image shown on the website and in the launcher (blob store, already cleaned). Null = none. */
+  imageSha: varchar('image_sha', { length: 64 }),
+  /** `image/png` or `image/jpeg`. */
+  imageType: varchar('image_type', { length: 16 }),
   ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'set null' }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   ...timestamps,
@@ -254,6 +267,81 @@ export const instanceAudit = pgTable(
   (t) => [index('instance_audit_instance_idx').on(t.instanceId, t.createdAt)],
 );
 
+export const skinModelEnum = pgEnum('skin_model', ['classic', 'slim']);
+export type SkinModel = (typeof skinModelEnum.enumValues)[number];
+
+/**
+ * Premium Minecraft accounts linked to a Takumi user. The launcher proves ownership with the account's
+ * Minecraft access token (checked against Mojang), so nobody can claim someone else's profile id.
+ */
+export const minecraftAccounts = pgTable(
+  'minecraft_accounts',
+  {
+    /** Profile id without dashes, lowercase. */
+    uuid: varchar('uuid', { length: 32 }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 16 }).notNull(),
+    verifiedAt: timestamp('verified_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('minecraft_accounts_user_idx').on(t.userId)],
+);
+
+/**
+ * The skin and cape the Takumi Skins mod shows for this user. Both images live in the blob store, already
+ * validated and re-encoded; a null sha keeps the player's own skin or cape.
+ */
+export const userSkins = pgTable(
+  'user_skins',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    skinSha: varchar('skin_sha', { length: 64 }),
+    model: skinModelEnum('model').notNull().default('classic'),
+    capeSha: varchar('cape_sha', { length: 64 }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('user_skins_skin_idx').on(t.skinSha), index('user_skins_cape_idx').on(t.capeSha)],
+);
+
+/**
+ * Every image ever stored as a skin or cape. The blob store also holds private instance files, so only blobs listed
+ * here are candidates for the orphan clean-up (`purgeOrphanTextures`), and only once nobody wears them.
+ */
+export const skinTextures = pgTable(
+  'skin_textures',
+  {
+    sha256: varchar('sha256', { length: 64 }).primaryKey(),
+    /** Last time someone uploaded these exact bytes; recent uploads are never purged. */
+    uploadedAt: timestamp('uploaded_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('skin_textures_uploaded_idx').on(t.uploadedAt)],
+);
+
+/**
+ * Short-lived tokens Takumi Launcher hands to the game (TAKUMI_SKINS_TOKEN) so the Takumi Skins mod can use the skin
+ * API. Tied to the launcher session that issued them: signing out, a password change, a ban or deleting the account
+ * removes the session and with it every game token. The id is the SHA-256 of the token.
+ */
+export const gameTokens = pgTable(
+  'game_tokens',
+  {
+    id: varchar('id', { length: 64 }).primaryKey(),
+    sessionId: varchar('session_id', { length: 64 })
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index('game_tokens_session_idx').on(t.sessionId), index('game_tokens_expires_idx').on(t.expiresAt)],
+);
+
 export type User = typeof users.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type Post = typeof posts.$inferSelect;
@@ -261,3 +349,4 @@ export type Release = typeof releases.$inferSelect;
 export type PrivateInstance = typeof privateInstances.$inferSelect;
 export type InstanceFile = typeof instanceFiles.$inferSelect;
 export type InstanceInvite = typeof instanceInvites.$inferSelect;
+export type UserSkin = typeof userSkins.$inferSelect;

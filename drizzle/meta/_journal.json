@@ -22,6 +22,48 @@
       "when": 1794760455536,
       "tag": "0002_takumi_gate",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794776366715,
+      "tag": "0003_account_deletion",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795306429895,
+      "tag": "0004_skins",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795307594317,
+      "tag": "0005_game_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795344323666,
+      "tag": "0006_skin_textures",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795368905988,
+      "tag": "0007_gate_seen",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795370461193,
+      "tag": "0008_instance_image",
+      "breakpoints": true
     }
   ]
 }

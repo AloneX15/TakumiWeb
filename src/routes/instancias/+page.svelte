@@ -22,7 +22,10 @@
   {#if data.own.length}
     <div class="grid">
       {#each data.own as instance (instance.id)}
-        <a class="card item" href="/instancias/{instance.id}">
+        <a class="card item" class:with-cover={instance.imageSha} href="/instancias/{instance.id}">
+          {#if instance.imageSha}
+            <img class="cover" src="/instancias/{instance.id}/imagen?v={instance.imageSha}" alt="" loading="lazy" />
+          {/if}
           <div class="row">
             <h3>{instance.name}</h3>
             <span class="spacer"></span>
@@ -90,6 +93,28 @@
   .item:hover {
     text-decoration: none;
     border-color: var(--accent);
+  }
+
+  .item.with-cover {
+    overflow: hidden;
+    padding-top: 0;
+  }
+
+  /* Bleeds to the card edges, above the title. */
+  .cover {
+    display: block;
+    width: calc(100% + 44px);
+    margin: 0 -22px 6px;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    background: var(--surface-2);
+  }
+
+  @media (max-width: 640px) {
+    .cover {
+      width: calc(100% + 36px);
+      margin: 0 -18px 6px;
+    }
   }
 
   .desc {

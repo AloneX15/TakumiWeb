@@ -57,11 +57,22 @@ export async function findConflict(username: string, email: string, exceptId?: s
   return null;
 }
 
+/** admin@<site host> when ADMIN_EMAIL is not set: the domain lives only in ORIGIN. */
+function defaultAdminEmail() {
+  let host = '';
+  try {
+    host = new URL(env.ORIGIN?.trim() ?? '').hostname;
+  } catch {
+    // No ORIGIN (local development).
+  }
+  return `admin@${host.includes('.') ? host : 'localhost.test'}`;
+}
+
 /** The first administrator's identity (from the environment). */
 export function firstAdminIdentity() {
   return {
     username: env.ADMIN_USERNAME?.trim() || 'admin',
-    email: normalizeEmail(env.ADMIN_EMAIL || 'admin@takumilabs.org'),
+    email: normalizeEmail(env.ADMIN_EMAIL || defaultAdminEmail()),
   };
 }
 
@@ -87,11 +98,11 @@ export function guardLastAdmin(targetId: string, removesAdmin: boolean, change: 
   return db.transaction(async (tx) => {
     if (removesAdmin) {
       const admins = await tx
-        .select({ id: users.id, bannedAt: users.bannedAt })
+        .select({ id: users.id, bannedAt: users.bannedAt, deletionRequestedAt: users.deletionRequestedAt })
         .from(users)
         .where(eq(users.role, 'admin'))
         .for('update');
-      const active = admins.filter((admin) => !admin.bannedAt);
+      const active = admins.filter((admin) => !admin.bannedAt && !admin.deletionRequestedAt);
       if (active.length <= 1 && active.some((admin) => admin.id === targetId)) return false;
     }
     await change(tx);

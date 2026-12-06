@@ -1,9 +1,12 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { desc, eq, sql } from 'drizzle-orm';
+import { restoreAccount } from '$lib/server/account-deletion';
 import { deleteSessionById, deleteUserSessions, hashPassword } from '$lib/server/auth';
 import { db } from '$lib/server/db';
 import { posts, sessions, users, type Role } from '$lib/server/db/schema';
 import { requireUser } from '$lib/server/guards';
+import { isTextureKind } from '$lib/server/skin-image';
+import { clearTexture, getSkin } from '$lib/server/skins';
 import { findConflict, guardLastAdmin } from '$lib/server/users';
 import { checkEmail, checkPassword, checkUsername, normalizeEmail } from '$lib/validation';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
@@ -45,17 +48,28 @@ export const load: PageServerLoad = async (event) => {
       role: user.role,
       bannedAt: user.bannedAt,
       banReason: user.banReason,
+      deletionRequestedAt: user.deletionRequestedAt,
       createdAt: user.createdAt,
       lastLoginAt: user.lastLoginAt,
     },
     self,
     sessions: userSessions,
     postCount,
+    skin: await getSkin(user.id),
     created: event.url.searchParams.has('creado'),
   };
 };
 
 export const actions: Actions = {
+  /** Skins and capes are uploaded without review, so admins can take down an inappropriate one. */
+  clearSkin: async (event) => {
+    const { user } = await target(event);
+    const kind = String((await event.request.formData()).get('kind') ?? '');
+    if (!isTextureKind(kind)) return fail(400, { action: 'skin', error: 'Elige la skin o la capa.' });
+    await clearTexture(user.id, kind);
+    return { action: 'skin', success: kind === 'skin' ? 'Skin retirada.' : 'Capa retirada.' };
+  },
+
   profile: async (event) => {
     const { user, self } = await target(event);
     const form = await event.request.formData();
@@ -105,6 +119,14 @@ export const actions: Actions = {
     const { user } = await target(event);
     await db.update(users).set({ bannedAt: null, banReason: null }).where(eq(users.id, user.id));
     return { action: 'ban', success: 'Suspensión retirada.' };
+  },
+
+  /** Support: the user asked to get back an account they had asked to delete. */
+  restore: async (event) => {
+    const { user } = await target(event);
+    if (!user.deletionRequestedAt) return fail(400, { action: 'restore', error: 'Esta cuenta no se está eliminando.' });
+    await restoreAccount(user.id);
+    return { action: 'restore', success: 'Cuenta recuperada. Ya puede volver a iniciar sesión.' };
   },
 
   revoke: async (event) => {

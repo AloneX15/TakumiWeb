@@ -139,12 +139,13 @@ user.
 | 400 | Missing user or password |
 | 401 | `Usuario o contraseña incorrectos.` |
 | 403 | `Esta cuenta está suspendida. Motivo: …` |
+| 403 | `Esta cuenta se va a eliminar y se borrará definitivamente el … Si quieres recuperarla, escribe al soporte técnico (…) antes de esa fecha.` (deletion requested; only after the password matched) |
 | 429 | Too many attempts: 10 per 10 minutes per address and account, 50 per hour per account, 60 per 10 minutes per address |
 
 ### `GET /api/launcher/me`
 
 Header `Authorization: Bearer <token>`. `200 { "user": { … } }` or `401` when the token is missing, expired, revoked
-or the user is suspended.
+or the user is suspended or has asked to delete their account.
 
 ### `POST /api/launcher/logout`
 
@@ -337,13 +338,49 @@ Tickets last 12 hours and are bound to the Takumi user, the instance, the Minecr
 Prefer `online-mode=true`: the ticket is then checked against the id Mojang authenticated. On offline-mode servers
 (non-premium accounts) it is checked by name, so a stolen ticket would let someone join under that name.
 
+### Checking the event server
+
+In the instance form, the *Servidor del evento* field is checked as the organizer types (`GET /instancias/servidor`):
+
+- **Server:** the website pings the address like the multiplayer list does (handshake + status, following
+  `_minecraft._tcp` SRV records when there is no port) and shows version, players and latency, or why it failed. Only
+  public addresses are pinged outside development, at most 30 checks a minute per user.
+- **Takumi Gate:** every call of the event server's Gate to `/api/gate/status` or `/api/gate/verify` stores
+  `gate_seen_at` and its version (user-agent `TakumiGate/<version>`). It polls every 30 s, so a contact in the last 3
+  minutes means a server with this instance's key is running Takumi Gate. Forge/NeoForge servers that list their mods
+  in the status are also checked for `takumi_gate`.
+
+The Minecraft and loader version fields are selectors fed by `GET /instancias/versiones`, from the same sources as the
+launcher (Mojang, Fabric and Quilt meta, Forge and NeoForge maven), cached for an hour. If a source cannot be reached
+the field turns into a text box.
+
+### Automatic Takumi Gate updates
+
+Each Takumi Gate release publishes `takumi-gate.json` (one jar per loader and Minecraft version, with its SHA-256).
+On start-up and every hour the website reads it (`instances/gate-updates.ts`) and, in every private instance that has a
+`mods/takumi_gate-*.jar`:
+
+- publishes a new signed version that is **the last published one with only that jar swapped**, with
+  `restart_required = false` and no grace period: nobody is kicked, and players get it the next time they start the
+  game. Unpublished draft changes and settings are never published by this;
+- swaps the jar in the draft too, so the organizer's next publish does not bring the old one back (an instance never
+  published only gets the draft updated);
+- records it in the activity as *Takumi actualizó Takumi Gate* and in the release notes, with the link to the matching
+  jar: the organizer still has to update the jar of the event server.
+
+Jars are downloaded once, checked against the index (size and SHA-256) and stored like any other instance file. If the
+download fails or does not match, nothing changes and it is retried the next hour. Instances whose loader and version
+have no Gate build are left alone. `TAKUMI_GATE_INDEX_URL` points at another index (https, or http on this computer);
+`TAKUMI_GATE_AUTO_UPDATE=false` turns it off.
+
 ### API
 
 All need `Authorization: Bearer <launcher token>`.
 
 | Endpoint | Result |
 | --- | --- |
-| `GET /api/launcher/instances` | `{ instances: [{ id, name, description, minecraft, loader, loader_version, server, version, role }] }`; `version` 0 = nothing published |
+| `GET /api/launcher/instances` | `{ instances: [{ id, name, description, minecraft, loader, loader_version, server, version, role, image }] }`; `version` 0 = nothing published; `image` = SHA-256 of the cover image or null |
+| `GET /api/launcher/instances/:id/image` | The cover image (PNG or JPEG, ≤ 2 MB). The launcher checks it against `image`, caches it in `private-images/<sha256>` and shows it as a `data:` URL. 404 when there is none |
 | `GET /api/launcher/instances/:id/manifest` | `{ version, manifest, signature }`; `manifest` is the exact signed JSON text. 404 if not a member or nothing published |
 | `GET /api/launcher/instances/:id/files/:sha256` | The file bytes, only for hashes in the latest published manifest |
 | `POST /api/launcher/invites/:token/accept` | `{ instance_id, already_member }` or 400 `{ error }` |
@@ -388,3 +425,83 @@ mods are in the game folder (Fabric loads them from there) and in memory. The va
 is closed, and the watermark says whose copy leaked unless someone strips the zip comment. Keep the valuable parts on
 the server (server-side mods, plugins, datapacks). The vault key is derived from `MANIFEST_SIGNING_KEY`: changing that
 key makes every launcher download the event files again.
+
+## 8. Skins and capes (Takumi Skins)
+
+Players upload a skin and a cape on the website (`/cuenta` → *Skin y capa*) or in the launcher (*Skins* view). The
+**Takumi Skins** client mod shows them to everyone playing from Takumi Launcher, in any world or server. It is a
+separate mod from Takumi Gate (which stays an event-only server/client mod).
+
+### How it fits together
+
+1. Takumi Launcher installs the `takumi_skins` jar that matches each instance's loader (Fabric/Quilt, Forge, NeoForge)
+   and Minecraft version (for now 1.21.1 and 26.1–26.3, as listed in the `takumi-skins.json` index of each release).
+   Vanilla instances and other versions get nothing. It is recommended when an instance is created (on by default;
+   turning it off asks a second time) and can be changed in the instance settings; when off, the launcher removes the
+   jar and passes no token. It is downloaded again on every launch when the release changed, so all instances update
+   on their own.
+2. Before starting the game it asks for a game token (`POST /api/launcher/skins-token`) and passes it in
+   `TAKUMI_SKINS_TOKEN`, with the website URL in `TAKUMI_WEB_URL`. Never on the command line.
+3. The mod batches the players it sees (`POST /api/skins/lookup`) and downloads textures by hash
+   (`GET /api/skins/textures/<sha256>.png`), both with `Authorization: Bearer sktk_…`. Without a valid token the mod
+   does nothing and the API answers 401: skins only work from Takumi Launcher.
+4. After a change in the launcher, it writes `<game>/.takumi/skin.json` in running instances so the mod reloads at once;
+   other players see it within 5 minutes (client cache) or after `/takumiskins recargar`.
+
+### Who is who
+
+The game only knows the profile (id + name) the server sent:
+
+- **Offline ids** (UUID version 3) map to the Takumi user with that name, only when the id is exactly
+  `UUID.nameUUIDFromBytes("OfflinePlayer:" + name)`. The launcher's offline profile uses that id and the Takumi
+  username.
+- **Premium ids** (version 4) map to the Takumi user that linked that Microsoft account: after a Microsoft sign-in the
+  launcher sends the Minecraft access token to `POST /api/launcher/minecraft-accounts`; the website reads the profile
+  from `api.minecraftservices.com` (the token is not stored). Linking again moves the account to the new user.
+- Banned users and users being deleted are never returned.
+
+### Images
+
+Only PNG, at most 256 KB. Skins are 64×64 (64×32 legacy skins are converted to 64×64, as Minecraft does); capes are
+64×32 or HD 128×64, 256×128, 512×256. Every image is decoded and re-encoded as plain RGBA, so metadata and extra chunks
+never reach other players. Uploads are not reviewed: admins can take a skin or cape down in *Admin → Usuarios → user →
+Skin y capa*.
+
+### API
+
+| Endpoint | Auth | Request | Response |
+| --- | --- | --- | --- |
+| `GET /api/launcher/skin` | Launcher session | — | `{ skin, model, cape }` (hashes or null; model `classic`/`slim`) |
+| `PUT /api/launcher/skin?kind=skin\|cape[&model=]` | Launcher session | PNG body | `{ skin, model, cape }` · 400 invalid image · 413 too large · 429 (30 uploads/hour, web and launcher together) |
+| `PATCH /api/launcher/skin` | Launcher session | `{ model }` | `{ skin, model, cape }` |
+| `DELETE /api/launcher/skin?kind=skin\|cape` | Launcher session | — | `{ skin, model, cape }` |
+| `POST /api/launcher/minecraft-accounts` | Launcher session | `{ access_token }` | `{ uuid, name }` · 400 Mojang rejected the token · 429 (20/hour) · 502 Mojang down |
+| `POST /api/launcher/skins-token` | Launcher session | — | `{ token: "sktk_…", expires_at }` · 429 (60/hour) |
+| `POST /api/skins/lookup` | Game token | `{ players: [{ uuid, name }] }` (≤ 64) | `{ profiles: { <uuid>: { skin, model, cape } \| null } }` · 429 (240/min per token) |
+| `GET /api/skins/textures/<sha256>.png` | Game token, launcher session or web cookie | — | PNG, `cache-control: private, max-age=31536000, immutable` · 404 when nobody wears it |
+
+The website uses the same skin endpoints at `/cuenta/skin` with its cookie session.
+
+Game tokens last 7 days, never longer than the launcher session that issued them, and are deleted with it: signing out,
+changing the password, a ban or deleting the account revokes them. Only their SHA-256 is stored.
+
+### Orphan images
+
+Every upload is a new blob (the store is shared with private instance files), so the periodic purge (every 6 hours,
+`purgeOrphanTextures`) deletes skin and cape images nobody wears any more: replaced, removed, taken down by an admin or
+left by a deleted account. Only blobs recorded in `skin_textures` are candidates, never before 24 hours after their last
+upload, and a blob that an instance file, an instance release manifest or a launcher release also uses is kept. Uploads
+and the purge take the same per-hash lock, so an upload of the same image can never lose its blob.
+
+An image nobody wears already answers 404 before it is purged (so removals and take-downs are immediate): a client
+that still has the old hash from a recent lookup keeps the player's normal skin until its next lookup (at most 5
+minutes) brings the new one. Their own cache
+(`<game>/.takumi/skins/`) is pruned with the same rule by the mod at start-up and by the launcher before each launch:
+images unused for 30 days (the mod updates the file's modification time on each use) and `.tmp` files older than an hour.
+
+### Limits
+
+- Players see Takumi skins only when they play with the mod, from Takumi Launcher. Other clients see the player's normal
+  skin; nothing is signed on the server.
+- On an offline-mode server anyone can join with any name, so they also get that name's Takumi skin, as with any
+  offline-mode skin system.

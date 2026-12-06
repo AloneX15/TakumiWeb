@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { deletionDeadline } from '$lib/account-deletion';
   import { ROLE_LABELS, formatDate } from '$lib/format';
 
   let { data } = $props();
@@ -32,6 +33,7 @@
     <option value="">Cualquier estado</option>
     <option value="activos">Activos</option>
     <option value="suspendidos">Suspendidos</option>
+    <option value="eliminando">Eliminación pendiente</option>
   </select>
   <button>Filtrar</button>
 </form>
@@ -56,7 +58,9 @@
             <td class="muted">{user.email}</td>
             <td><span class="badge" class:accent={user.role !== 'user'}>{ROLE_LABELS[user.role]}</span></td>
             <td>
-              {#if user.bannedAt}
+              {#if user.deletionRequestedAt}
+                <span class="badge danger">Se elimina el {formatDate(deletionDeadline(user.deletionRequestedAt))}</span>
+              {:else if user.bannedAt}
                 <span class="badge danger">Suspendido</span>
               {:else}
                 <span class="badge success">Activo</span>

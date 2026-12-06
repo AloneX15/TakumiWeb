@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import { apiError, bearerToken } from '$lib/server/guards';
-import { instanceByGateKey, recentReleases } from '$lib/server/instances/gate';
+import { instanceByGateKey, recentReleases, recordGateContact } from '$lib/server/instances/gate';
 import type { RequestHandler } from './$types';
 
 /**
@@ -11,6 +11,7 @@ import type { RequestHandler } from './$types';
 export const GET: RequestHandler = async ({ request }) => {
   const instance = await instanceByGateKey(bearerToken(request));
   if (!instance) return apiError(401, 'Clave de servidor de Takumi Gate no válida.');
+  await recordGateContact(instance.id, request.headers.get('user-agent'));
   return json(
     {
       instance: instance.id,

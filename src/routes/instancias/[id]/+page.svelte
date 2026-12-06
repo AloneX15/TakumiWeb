@@ -26,6 +26,9 @@
     'member.join': 'se unió',
     'invite.create': 'creó una invitación',
     'invite.revoke': 'revocó una invitación',
+    'gate.update': 'actualizó Takumi Gate',
+    image: 'cambió la imagen',
+    'image.remove': 'quitó la imagen',
   };
 </script>
 
@@ -145,7 +148,7 @@
         <ul class="log small">
           {#each data.log as entry (entry.id)}
             <li>
-              <strong>{entry.username ?? '—'}</strong>
+              <strong>{entry.username ?? (entry.action === 'gate.update' ? 'Takumi' : '—')}</strong>
               {ACTIONS[entry.action] ?? entry.action}
               {#if entry.detail}<span class="detail">{entry.detail}</span>{/if}
               <div class="muted">{formatDateTime(entry.createdAt)}</div>
