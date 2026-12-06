@@ -36,6 +36,9 @@ Antes de dar por terminado un cambio, comprueba que respeta todas estas reglas:
   rápidas (el healthcheck da 60 s de margen al arrancar). Mejor si son aditivas (añadir tablas o columnas), para que el
   rollback a una imagen anterior siga funcionando. Una migración que borre o renombre algo necesita un plan de backup.
 - El pool es pequeño (`DATABASE_POOL_SIZE`, 5 por defecto). No abras conexiones fuera de `db`.
+- **Nunca metas un `Date` directamente en un fragmento `sql`…``** (p. ej. `` sql`… > ${fecha}` ``): con postgres-js llega
+  como `Date.toString()` y PostgreSQL da error 500. Compara con la columna (`gt(tabla.columna, fecha)`, también dentro
+  de `sql`…``) o usa `fecha.toISOString()`. Los tests usan PGlite, que sí lo acepta, así que no lo detectan.
 
 ### Contenedor
 - La app corre como `node`, sin capacidades. No uses `chown`, `setuid`, puertos <1024 ni nada que necesite root.
