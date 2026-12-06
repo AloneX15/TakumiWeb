@@ -57,11 +57,22 @@ export async function findConflict(username: string, email: string, exceptId?: s
   return null;
 }
 
+/** admin@<site host> when ADMIN_EMAIL is not set: the domain lives only in ORIGIN. */
+function defaultAdminEmail() {
+  let host = '';
+  try {
+    host = new URL(env.ORIGIN?.trim() ?? '').hostname;
+  } catch {
+    // No ORIGIN (local development).
+  }
+  return `admin@${host.includes('.') ? host : 'localhost.test'}`;
+}
+
 /** The first administrator's identity (from the environment). */
 export function firstAdminIdentity() {
   return {
     username: env.ADMIN_USERNAME?.trim() || 'admin',
-    email: normalizeEmail(env.ADMIN_EMAIL || 'admin@takumilabs.org'),
+    email: normalizeEmail(env.ADMIN_EMAIL || defaultAdminEmail()),
   };
 }
 

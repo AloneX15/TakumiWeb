@@ -10,7 +10,7 @@ describe('validation', () => {
   });
 
   it('emails and passwords', () => {
-    expect(checkEmail('steve@takumilabs.org')).toBeNull();
+    expect(checkEmail('steve@example.com')).toBeNull();
     expect(checkEmail('steve@')).not.toBeNull();
     expect(checkPassword('12345678')).toBeNull();
     expect(checkPassword('1234567')).not.toBeNull();

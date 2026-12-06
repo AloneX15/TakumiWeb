@@ -40,7 +40,7 @@ if (count >= USERS) {
   for (let i = 0; i < sessions.length; i += 1000) await sql`insert into sessions ${sql(sessions.slice(i, i + 1000))}`;
   writeFileSync(new URL('./tokens.json', import.meta.url), JSON.stringify(tokens));
 
-  const body = ('## Novedades\n\n' + 'Texto de ejemplo con **negrita** y [enlace](https://takumilabs.org). '.repeat(30) + '\n\n- uno\n- dos\n').repeat(4);
+  const body = ('## Novedades\n\n' + 'Texto de ejemplo con **negrita** y [enlace](https://example.com). '.repeat(30) + '\n\n- uno\n- dos\n').repeat(4);
   const posts = Array.from({ length: 40 }, (_, i) => ({
     slug: `noticia-${i}`,
     title: `Noticia de prueba ${i}`,

@@ -50,7 +50,8 @@ async function purgeExpired() {
 function checkOrigin() {
   if (dev) return;
   const origin = env.ORIGIN?.trim();
-  if (!origin) throw new Error('[takumi] Define ORIGIN con la URL pública del sitio, p. ej. https://takumilabs.org');
+  if (!origin) throw new Error('[takumi] Define ORIGIN con la URL pública del sitio, p. ej. https://ejemplo.com');
+  if (!URL.canParse(origin)) throw new Error(`[takumi] ORIGIN no es una URL válida (${origin}).`);
   const url = new URL(origin);
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
   if (url.protocol !== 'https:' && !local) {
