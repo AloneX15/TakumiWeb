@@ -13,7 +13,9 @@ export const load: PageServerLoad = async (event) => {
 
   const [[userStats], [postStats], [downloadStats], [launcherStats], latest, recentUsers] = await Promise.all([
     db
-      .select({ total: count, week: sql<number>`count(*) filter (where ${users.createdAt} > ${weekAgo})::int` })
+      // gt() converts the Date through the column type. A Date interpolated straight into sql`` reaches postgres-js as
+      // Date.toString() and PostgreSQL rejects it (PGlite accepts it, so tests cannot catch this).
+      .select({ total: count, week: sql<number>`count(*) filter (where ${gt(users.createdAt, weekAgo)})::int` })
       .from(users),
     db.select({ published: count }).from(posts).where(isNotNull(posts.publishedAt)),
     db.select({ total: sql<number>`coalesce(sum(${releases.downloads}), 0)::int` }).from(releases),
