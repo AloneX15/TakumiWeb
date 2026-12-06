@@ -99,12 +99,15 @@
                 </p>
               {:else}
                 <p>
-                  <strong>AppImage</strong>: dale permiso de ejecución (clic derecho → Propiedades → «Permitir ejecutar»,
-                  o <code>chmod +x</code>) y ábrelo.
+                  <strong>AppImage</strong> (funciona en casi cualquier distribución): dale permiso de ejecución (clic
+                  derecho → Propiedades → «Permitir ejecutar», o <code>chmod +x</code>) y ábrelo. Si no abre, instala FUSE
+                  2: <code>sudo apt install libfuse2t64</code> (Ubuntu 24.04 o más nuevo) o
+                  <code>sudo apt install libfuse2</code> (22.04).
                 </p>
                 <p>
-                  <strong>.deb</strong>: ábrelo con tu gestor de software o instálalo con
-                  <code>sudo apt install ./archivo.deb</code>.
+                  <strong>.deb</strong> (solo Ubuntu 22.04, Debian 12, Linux Mint 21 y similares): ábrelo con tu gestor de
+                  software o instálalo con <code>sudo apt install ./archivo.deb</code>. En Ubuntu 24.04 o más nuevo no se
+                  instala: usa el AppImage.
                 </p>
               {/if}
             </div>
