@@ -37,7 +37,9 @@ The app is stateless apart from the database, so it can run as several instances
   downloads are counted and redirected to the installer on GitHub Releases
 - Sign-up, sign-in, sign-out
 - "Mi cuenta": change e-mail and password, list of open sessions (browsers **and launchers**) with the option to
-  close them
+  close them, and delete the account: it is locked at once (signed out everywhere, launcher and Takumi Gate
+  reject it) and erased 15 days later; until then support restores it from the admin panel. Sole owners of a
+  private instance with other members must hand it over first; instances only they are in are erased with them
 
 **Admin panel** (`/admin`, roles `editor` and `admin`)
 - Dashboard: registered users, users active in the launcher (last 7 days), total downloads, published posts,
@@ -46,7 +48,8 @@ The app is stateless apart from the database, so it can run as several instances
 - Releases: list with download counts, add/edit manually, publish/unpublish, delete. Releases created by
   GitHub Actions show up here automatically
 - Users (admin only): search and filter, create users with a role, edit username/e-mail/role, reset password,
-  suspend with a reason, close sessions, delete. The last active administrator cannot be demoted, suspended or deleted
+  suspend with a reason, close sessions, delete, filter accounts pending deletion and restore them ("Recuperar
+  cuenta"). The last active administrator cannot be demoted, suspended or deleted
 
 **Private instances** (`/instancias`)
 - Event instances only invited members can play; members are added by name or with an invite link (`/i/<token>`)
@@ -103,6 +106,7 @@ configuration (see [docs/launcher-integration.md](docs/launcher-integration.md#5
 | `DATABASE_POOL_SIZE` | No | PostgreSQL connections per instance (default 10) |
 | `ORIGIN` | Production | Public URL, e.g. `https://takumilabs.org`. Used for form CSRF checks and the absolute links in the API. The production server refuses to start without it, or with plain `http` other than localhost |
 | `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First start | First administrator; ignored once an admin exists |
+| `SUPPORT_EMAIL` | No | Support address shown to users who delete their account (they have 15 days to ask for it back) |
 | `RELEASE_API_TOKEN` | For CI releases | Shared secret the launcher's GitHub Actions uses to publish releases. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
 | `ADDRESS_HEADER`, `XFF_DEPTH` | Behind a proxy | Real client IP for rate limiting, e.g. `X-Forwarded-For` and `1`. Only safe when the app can be reached **solely** through a proxy that appends the peer address, and `XFF_DEPTH` matches the number of trusted proxies |
 | `PORT`, `HOST` | No | Listening address of the production server (default `0.0.0.0:3000`) |

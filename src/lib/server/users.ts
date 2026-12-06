@@ -87,11 +87,11 @@ export function guardLastAdmin(targetId: string, removesAdmin: boolean, change: 
   return db.transaction(async (tx) => {
     if (removesAdmin) {
       const admins = await tx
-        .select({ id: users.id, bannedAt: users.bannedAt })
+        .select({ id: users.id, bannedAt: users.bannedAt, deletionRequestedAt: users.deletionRequestedAt })
         .from(users)
         .where(eq(users.role, 'admin'))
         .for('update');
-      const active = admins.filter((admin) => !admin.bannedAt);
+      const active = admins.filter((admin) => !admin.bannedAt && !admin.deletionRequestedAt);
       if (active.length <= 1 && active.some((admin) => admin.id === targetId)) return false;
     }
     await change(tx);

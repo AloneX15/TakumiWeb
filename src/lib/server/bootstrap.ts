@@ -6,6 +6,10 @@ import { hashPassword, purgeExpiredSessions } from './auth';
 import { db, runMigrations } from './db';
 import { users } from './db/schema';
 import { purgeExpiredTickets } from './instances/gate';
+import { purgeDeletedAccounts } from './account-deletion';
+import { purgeExpiredGameTokens } from './game-tokens';
+import { purgeOrphanTextures } from './skins';
+import { updateGateEverywhere } from './instances/gate-updates';
 import { findConflict, firstAdminIdentity } from './users';
 
 /** Apply pending migrations and create the first administrator from the environment. */
@@ -15,11 +19,28 @@ export async function bootstrap() {
   await seedAdmin();
   await purgeExpired();
   setInterval(() => purgeExpired().catch(console.error), 6 * 60 * 60 * 1000).unref();
+  // Not awaited: GitHub being slow or down must never delay or stop the website from starting.
+  void checkGateUpdates();
+  setInterval(() => void checkGateUpdates(), 60 * 60 * 1000).unref();
+}
+
+/** New Takumi Gate releases reach every private instance within the hour (see instances/gate-updates.ts). */
+async function checkGateUpdates() {
+  if (env.TAKUMI_GATE_AUTO_UPDATE?.trim() === 'false') return;
+  try {
+    await updateGateEverywhere();
+  } catch (error) {
+    console.warn(`[takumi] No se pudo comprobar si hay una versión nueva de Takumi Gate: ${error instanceof Error ? error.message : error}`);
+  }
 }
 
 async function purgeExpired() {
   await purgeExpiredSessions();
   await purgeExpiredTickets();
+  await purgeExpiredGameTokens();
+  await purgeDeletedAccounts();
+  // After the account purge, so the skins of accounts erased just now go in the same run.
+  await purgeOrphanTextures();
 }
 
 /**

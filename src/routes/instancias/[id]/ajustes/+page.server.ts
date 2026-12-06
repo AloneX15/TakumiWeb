@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { requireInstance } from '$lib/server/instances/access';
 import { createGateKey, revokeGateKey } from '$lib/server/instances/gate';
+import { MAX_IMAGE_BYTES, clearInstanceImage, setInstanceImage } from '$lib/server/instances/image';
 import { audit, deleteInstance, settingsFromForm, updateInstance } from '$lib/server/instances/service';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -16,6 +17,22 @@ export const actions: Actions = {
     const result = await updateInstance(instance, user.id, input);
     if (!result.ok) return fail(400, { action: 'save', error: result.error });
     return { action: 'save', success: 'Ajustes guardados. Se aplican a los jugadores al publicar.' };
+  },
+
+  image: async (event) => {
+    const { instance, user } = await requireInstance(event, 'manager');
+    const file = (await event.request.formData()).get('image');
+    if (!(file instanceof File) || file.size === 0) return fail(400, { action: 'image', error: 'Elige una imagen.' });
+    if (file.size > MAX_IMAGE_BYTES) return fail(400, { action: 'image', error: 'La imagen pesa demasiado (máximo 2 MB).' });
+    const result = await setInstanceImage(instance.id, user.id, new Uint8Array(await file.arrayBuffer()));
+    if (!result.ok) return fail(400, { action: 'image', error: result.error });
+    return { action: 'image', success: 'Imagen guardada. Los jugadores la verán en el launcher.' };
+  },
+
+  imageRemove: async (event) => {
+    const { instance, user } = await requireInstance(event, 'manager');
+    await clearInstanceImage(instance.id, user.id);
+    return { action: 'image', success: 'Imagen quitada.' };
   },
 
   gateKey: async (event) => {

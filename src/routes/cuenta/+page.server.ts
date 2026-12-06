@@ -1,9 +1,11 @@
-import { fail } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
 import { and, desc, eq, ne } from 'drizzle-orm';
-import { deleteSessionById, hashPassword, verifyPassword } from '$lib/server/auth';
+import { requestAccountDeletion, soleOwnedInstances } from '$lib/server/account-deletion';
+import { SESSION_COOKIE, deleteSessionById, hashPassword, verifyPassword } from '$lib/server/auth';
 import { db } from '$lib/server/db';
 import { sessions, users } from '$lib/server/db/schema';
 import { requireUser } from '$lib/server/guards';
+import { getSkin, linkedAccounts, unlinkMinecraftAccount } from '$lib/server/skins';
 import { findConflict } from '$lib/server/users';
 import { checkEmail, checkPassword, normalizeEmail } from '$lib/validation';
 import type { Actions, PageServerLoad } from './$types';
@@ -27,6 +29,9 @@ export const load: PageServerLoad = async (event) => {
     .orderBy(desc(sessions.lastUsedAt));
   return {
     profile,
+    owned: await soleOwnedInstances(user.id),
+    skin: await getSkin(user.id),
+    minecraftAccounts: await linkedAccounts(user.id),
     sessions: list.map((s) => ({ ...s, current: s.id === event.locals.sessionId })),
     welcome: event.url.searchParams.has('bienvenida'),
   };
@@ -78,6 +83,28 @@ export const actions: Actions = {
     const id = String((await event.request.formData()).get('id') ?? '');
     if (id && id !== event.locals.sessionId) await deleteSessionById(user.id, id);
     return { action: 'sessions', success: 'Sesión cerrada.' };
+  },
+
+  deleteAccount: async (event) => {
+    const user = requireUser(event);
+    const form = await event.request.formData();
+    if (String(form.get('confirm') ?? '').trim().toLowerCase() !== user.username.toLowerCase()) {
+      return fail(400, { action: 'delete', error: 'Escribe tu nombre de usuario exactamente para confirmar.' });
+    }
+    if (!(await checkCurrentPassword(user.id, String(form.get('password') ?? '')))) {
+      return fail(400, { action: 'delete', error: 'La contraseña no es correcta.' });
+    }
+    const result = await requestAccountDeletion(user);
+    if (!result.ok) return fail(400, { action: 'delete', error: result.error });
+    event.cookies.delete(SESSION_COOKIE, { path: '/' });
+    redirect(303, `/cuenta/eliminada?hasta=${encodeURIComponent(result.deadline.toISOString())}`);
+  },
+
+  unlinkMinecraft: async (event) => {
+    const user = requireUser(event);
+    const uuid = String((await event.request.formData()).get('uuid') ?? '');
+    if (uuid) await unlinkMinecraftAccount(user.id, uuid);
+    return { action: 'skin', success: 'Cuenta de Minecraft desvinculada.' };
   },
 
   revokeOthers: async (event) => {

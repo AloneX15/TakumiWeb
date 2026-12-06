@@ -16,6 +16,7 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@takumilabs.org}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       RELEASE_API_TOKEN: ${RELEASE_API_TOKEN:-}
+      SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
       # Private instances: manifest signing key, file storage and upload size (mods are large).
       MANIFEST_SIGNING_KEY: ${MANIFEST_SIGNING_KEY:-}
       STORAGE_DIR: /app/data/storage

@@ -9,7 +9,8 @@
     loader: 'fabric',
     loaderVersion: null,
     serverAddress: null,
-    lockedDirs: ['mods'],
+    // Everything the organizer controls starts locked; they can untick what players may change.
+    lockedDirs: ['mods', 'resourcepacks', 'shaderpacks', 'config', 'datapacks'],
   };
 </script>
 

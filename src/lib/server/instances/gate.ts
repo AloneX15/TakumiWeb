@@ -60,6 +60,38 @@ export async function instanceByGateKey(key: string | null) {
   return row ?? null;
 }
 
+/** A Takumi Gate server that stopped calling for this long is reported as not connected (it polls every 30 s). */
+export const GATE_SEEN_WINDOW_MS = 3 * 60 * 1000;
+const GATE_AGENT = /^TakumiGate\/([0-9A-Za-z.+_-]{1,40})/;
+
+/**
+ * Records that the event server's Takumi Gate reached the website with this instance's key, and which version it
+ * runs (from its user-agent). The instance settings use it to show whether the server has Takumi Gate working.
+ */
+export async function recordGateContact(instanceId: string, userAgent: string | null) {
+  const version = GATE_AGENT.exec(userAgent ?? '')?.[1] ?? null;
+  await db
+    .update(privateInstances)
+    .set({ gateSeenAt: new Date(), gateSeenVersion: version })
+    .where(eq(privateInstances.id, instanceId));
+}
+
+export type GateConnection =
+  | { state: 'no-key' }
+  | { state: 'never' }
+  | { state: 'connected' | 'stale'; seenAt: string; version: string | null };
+
+/** What the settings page says about the event server's Takumi Gate. */
+export function gateConnection(
+  instance: { gateKeyHash: string | null; gateSeenAt: Date | null; gateSeenVersion: string | null },
+  now = Date.now(),
+): GateConnection {
+  if (!instance.gateKeyHash) return { state: 'no-key' };
+  if (!instance.gateSeenAt) return { state: 'never' };
+  const recent = now - instance.gateSeenAt.getTime() <= GATE_SEEN_WINDOW_MS;
+  return { state: recent ? 'connected' : 'stale', seenAt: instance.gateSeenAt.toISOString(), version: instance.gateSeenVersion };
+}
+
 // ─── Tickets ──────────────────────────────────────────────────────────────────
 
 export type TicketInput = { uuid: string; name: string; version: number };
@@ -92,7 +124,7 @@ export type VerifyResult =
 
 /**
  * Who is joining, as the Gate server knows it: the profile id on online-mode servers, or only the name on
- * offline-mode servers (there the id is derived from the name, and Takumi offline accounts use random ids).
+ * offline-mode servers (there the server derives the id from the name, so the name is what identifies the player).
  */
 export type Joiner = { uuid: string } | { name: string };
 
@@ -110,6 +142,7 @@ export async function verifyTicket(instanceId: string, ticket: string, joiner: J
       expiresAt: instanceTickets.expiresAt,
       username: users.username,
       bannedAt: users.bannedAt,
+      deletionRequestedAt: users.deletionRequestedAt,
     })
     .from(instanceTickets)
     .innerJoin(users, eq(users.id, instanceTickets.userId))
@@ -121,6 +154,7 @@ export async function verifyTicket(instanceId: string, ticket: string, joiner: J
     'uuid' in joiner ? row.mcUuid === joiner.uuid : row.mcName.toLowerCase() === joiner.name.toLowerCase();
   if (!sameAccount) return denied('Este ticket pertenece a otra cuenta de Minecraft.');
   if (row.bannedAt) return denied('Tu cuenta de Takumi está suspendida.');
+  if (row.deletionRequestedAt) return denied('Tu cuenta de Takumi se está eliminando.');
   const [member] = await db
     .select({ role: instanceMembers.role })
     .from(instanceMembers)
@@ -237,7 +271,7 @@ export async function activeMember(instanceId: string, userId: string) {
     .select({ role: instanceMembers.role })
     .from(instanceMembers)
     .innerJoin(users, eq(users.id, instanceMembers.userId))
-    .where(and(eq(instanceMembers.instanceId, instanceId), eq(instanceMembers.userId, userId), isNull(users.bannedAt)))
+    .where(and(eq(instanceMembers.instanceId, instanceId), eq(instanceMembers.userId, userId), isNull(users.bannedAt), isNull(users.deletionRequestedAt)))
     .limit(1);
   return !!row;
 }

@@ -86,6 +86,14 @@ export async function exists(sha256: string) {
   }
 }
 
+/**
+ * Deletes a stored file. Only for callers that have checked nothing refers to it any more (see
+ * `purgeOrphanTextures`); instance files are never deleted, since old releases keep pointing at them.
+ */
+export async function remove(sha256: string) {
+  await rm(objectPath(sha256), { force: true });
+}
+
 /** Web stream of a stored file, or null when it is missing. */
 export async function openRead(sha256: string): Promise<ReadableStream<Uint8Array> | null> {
   if (!(await exists(sha256))) return null;

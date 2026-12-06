@@ -20,6 +20,7 @@ import {
 import { INSTANCE_ROLE_RANK } from './access';
 import { buildManifest, diffFiles, parseManifest, restartRequired, type ManifestFile } from './manifest';
 import { signText } from './signing';
+import { installGate } from './gate-updates';
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string };
 
@@ -127,6 +128,8 @@ export async function createInstance(ownerId: string, input: InstanceSettingsInp
     return row.id;
   });
   await audit(id, ownerId, 'create', checked.value.name);
+  // The event server needs Takumi Gate on the players' side too: start every instance with the latest one.
+  await installGate(id, checked.value.loader, checked.value.minecraftVersion);
   return { ok: true, id };
 }
 
@@ -138,6 +141,10 @@ export async function updateInstance(instance: PrivateInstance, userId: string, 
     .set({ ...checked.value, dirty: true, updatedAt: new Date() })
     .where(eq(privateInstances.id, instance.id));
   await audit(instance.id, userId, 'settings', checked.value.name);
+  // Another loader or Minecraft version needs another Takumi Gate jar.
+  if (instance.loader !== checked.value.loader || instance.minecraftVersion !== checked.value.minecraftVersion) {
+    await installGate(instance.id, checked.value.loader, checked.value.minecraftVersion);
+  }
   return { ok: true };
 }
 
@@ -157,6 +164,7 @@ export async function instancesForUser(user: { id: string; role: string }) {
       loader: privateInstances.loader,
       currentVersion: privateInstances.currentVersion,
       dirty: privateInstances.dirty,
+      imageSha: privateInstances.imageSha,
       role: instanceMembers.role,
       members: sql<number>`(select count(*)::int from ${instanceMembers} m where m.instance_id = ${privateInstances.id})`,
     })
@@ -192,6 +200,7 @@ export async function listMembers(instanceId: string) {
       username: users.username,
       email: users.email,
       banned: sql<boolean>`${users.bannedAt} is not null`,
+      deleting: sql<boolean>`${users.deletionRequestedAt} is not null`,
     })
     .from(instanceMembers)
     .innerJoin(users, eq(users.id, instanceMembers.userId))
@@ -209,6 +218,7 @@ export async function addMember(instanceId: string, actor: { id: string; role: I
   const user = login.trim() ? await findUserByLogin(login) : null;
   if (!user) return { ok: false, error: 'No existe ningún usuario con ese nombre o correo.' };
   if (user.bannedAt) return { ok: false, error: 'Esa cuenta está suspendida.' };
+  if (user.deletionRequestedAt) return { ok: false, error: 'Esa cuenta se está eliminando.' };
   const inserted = await db
     .insert(instanceMembers)
     .values({ instanceId, userId: user.id, role, addedBy: actor.id })
@@ -657,6 +667,8 @@ export async function launcherInstances(userId: string) {
       server: privateInstances.serverAddress,
       version: privateInstances.currentVersion,
       role: instanceMembers.role,
+      /** SHA-256 of the cover image (GET /api/launcher/instances/:id/image), or null. */
+      image: privateInstances.imageSha,
     })
     .from(instanceMembers)
     .innerJoin(privateInstances, eq(privateInstances.id, instanceMembers.instanceId))

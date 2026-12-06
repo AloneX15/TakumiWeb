@@ -99,6 +99,7 @@
               <strong>{member.username}</strong>
               {#if member.userId === data.me}<span class="badge">Tú</span>{/if}
               {#if member.banned}<span class="badge danger">Suspendido</span>{/if}
+              {#if member.deleting}<span class="badge danger">Eliminando cuenta</span>{/if}
               <div class="muted small">{member.email}</div>
             </td>
             <td>
