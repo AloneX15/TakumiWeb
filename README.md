@@ -117,6 +117,9 @@ configuration (see [docs/launcher-integration.md](docs/launcher-integration.md#5
 
 Production (VPS, Caddy, GitHub Actions → ghcr.io): **[docs/DEPLOY.md](docs/DEPLOY.md)**.
 
+**Every push to `main` deploys to production.** Before changing the code, read the production constraints in
+**[CLAUDE.md](CLAUDE.md)** (memory, request bodies, domain, migrations, environment variables, launcher API).
+
 ### Docker Compose (local testing: web + PostgreSQL)
 
 ```bash

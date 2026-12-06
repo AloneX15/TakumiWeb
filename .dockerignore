@@ -22,4 +22,5 @@ Dockerfile
 docker-compose.yml
 deploy
 README.md
+CLAUDE.md
 *.log

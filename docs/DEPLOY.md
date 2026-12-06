@@ -1,7 +1,7 @@
 # Despliegue en producción
 
-Cómo se despliega TakumiWeb en el VPS: arquitectura, configuración, despliegue, rollback, copias de seguridad y
-migración de dominio.
+Cómo se despliega TakumiWeb en el VPS: arquitectura, configuración, despliegue, rollback, copias de seguridad,
+migración de dominio y qué tener en cuenta al cambiar el repositorio ([§10](#10-cambios-en-el-repositorio)).
 
 - VPS: Ubuntu 26.04, 1 vCPU, 2 GB de RAM (+2 GB de swap), 60 GB NVMe.
 - Dominio actual: `https://takumilabs.org`. Futuro: `https://takumimc.com` (ver [§9](#9-migración-de-dominio-a-takumimccom)).
@@ -310,3 +310,49 @@ los launchers antiguos (y para Takumi Gate y el mod de skins, que usan la URL co
 **Cuando ya no queden launchers antiguos**
 
 - [ ] Invalidar las sesiones web antiguas (ver arriba) y quitar el bloque `handle /api/*` de `takumilabs.org`.
+
+## 10. Cambios en el repositorio
+
+**Cada push a `main` despliega en producción.** Trabaja siempre en una rama y fusiona por pull request cuando el
+CI esté en verde. Las reglas que impone el VPS (memoria, cuerpos de petición, dominio, migraciones, contenedor sin
+privilegios, dependencias, variables de entorno y contrato con el launcher) están en
+[`CLAUDE.md`](../CLAUDE.md), en la raíz. Las pull requests las repasan con la checklist de
+[`.github/pull_request_template.md`](../.github/pull_request_template.md).
+
+Las que más se olvidan:
+
+- **`deploy/compose.prod.yml` no se despliega solo.** El servidor usa su copia en `/srv/apps/takumiweb/compose.yml`.
+  Si la PR la cambia, cópiala al VPS (y añade en `.env` las variables nuevas) **antes** del merge.
+- Una variable nueva va en `.env.example`, en el README, en §3 de este documento y en `compose.prod.yml`.
+- Cualquier ruta que reciba archivos de más de 8 MB debe ir por streaming y estar en `STREAMED_UPLOADS`
+  (`src/hooks.server.ts`).
+- El dominio solo se escribe en `ORIGIN`.
+
+### Probar el compose de producción en local
+
+Para cambios en el arranque, las migraciones, el apagado, la memoria o `compose.prod.yml`:
+
+```bash
+docker build -t ghcr.io/alonex15/takumiweb:localtest .
+mkdir -p /tmp/takumiweb-prueba && cp deploy/compose.prod.yml /tmp/takumiweb-prueba/compose.yml
+cd /tmp/takumiweb-prueba
+cat > .env <<'ENV'
+POSTGRES_PASSWORD=prueba-local
+ORIGIN=https://takumiweb.test
+ADMIN_PASSWORD=prueba-local-123
+RELEASE_API_TOKEN=prueba
+MANIFEST_SIGNING_KEY=<clave de prueba generada como en §3, nunca la de producción>
+TAKUMIWEB_TAG=localtest
+ENV
+docker network create web
+docker compose up -d --pull never
+
+# Desde la red web, como haría Caddy:
+docker run --rm --network web curlimages/curl -s http://takumiweb:3000/api/health   # {"ok":true}
+docker stop takumiweb-db && docker run --rm --network web curlimages/curl -s -o /dev/null -w '%{http_code}' http://takumiweb:3000/api/health   # 503
+docker start takumiweb-db
+docker stats --no-stream takumiweb takumiweb-db
+
+# Limpieza
+docker compose down -v && docker network rm web
+```
