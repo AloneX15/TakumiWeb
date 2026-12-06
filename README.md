@@ -101,31 +101,36 @@ configuration (see [docs/launcher-integration.md](docs/launcher-integration.md#5
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `DATABASE_URL` | Production | `postgres://user:pass@host:5432/db`. Empty → embedded PGlite in `./data/pglite` |
-| `PGLITE_DIR` | No | Folder for the embedded database (default `./data/pglite`) |
-| `DATABASE_POOL_SIZE` | No | PostgreSQL connections per instance (default 10) |
+| `DATABASE_URL` | Production | `postgres://user:pass@host:5432/db`. Empty → embedded PGlite in `./data/pglite`, in development only: the production server refuses to start without it |
+| `PGLITE_DIR` | No | Folder for the embedded database in development (default `./data/pglite`) |
+| `DATABASE_POOL_SIZE` | No | PostgreSQL connections per instance (default 5) |
 | `ORIGIN` | Production | Public URL, e.g. `https://takumilabs.org`. Used for form CSRF checks and the absolute links in the API. The production server refuses to start without it, or with plain `http` other than localhost |
 | `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First start | First administrator; ignored once an admin exists |
 | `SUPPORT_EMAIL` | No | Support address shown to users who delete their account (they have 15 days to ask for it back) |
 | `RELEASE_API_TOKEN` | For CI releases | Shared secret the launcher's GitHub Actions uses to publish releases. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
-| `ADDRESS_HEADER`, `XFF_DEPTH` | Behind a proxy | Real client IP for rate limiting, e.g. `X-Forwarded-For` and `1`. Only safe when the app can be reached **solely** through a proxy that appends the peer address, and `XFF_DEPTH` matches the number of trusted proxies |
+| `ADDRESS_HEADER`, `XFF_DEPTH` | Behind a proxy | Real client IP for rate limiting, e.g. `X-Forwarded-For` and `1`. Only safe when the app can be reached **solely** through a proxy that appends the peer address, and `XFF_DEPTH` matches the number of trusted proxies (Caddy alone: 1; Cloudflare + Caddy: 2) |
+| `BODY_SIZE_LIMIT` | For uploads | Largest request body adapter-node accepts, e.g. `600M` for instance files (streamed to `STORAGE_DIR`). Every other request is limited to 8 MB by the app |
+| `SHUTDOWN_TIMEOUT` | No | Seconds to wait for requests in flight after SIGTERM before closing them (default 30) |
 | `PORT`, `HOST` | No | Listening address of the production server (default `0.0.0.0:3000`) |
 
 ## Deployment
 
-### Docker Compose (web + PostgreSQL)
+Production (VPS, Caddy, GitHub Actions → ghcr.io): **[docs/DEPLOY.md](docs/DEPLOY.md)**.
+
+### Docker Compose (local testing: web + PostgreSQL)
 
 ```bash
 cat > .env <<'EOF'
 POSTGRES_PASSWORD=change-me
-ORIGIN=https://takumilabs.org
+ORIGIN=http://localhost:3000
 ADMIN_PASSWORD=change-me-too
 RELEASE_API_TOKEN=generate-a-long-random-value
 EOF
 docker compose up -d --build
 ```
 
-The site listens on `127.0.0.1:3000`, on the host's loopback only. Put a reverse proxy with HTTPS on the same host in
+`docker-compose.yml` is for local testing; production uses `deploy/compose.prod.yml`. The site listens on
+`127.0.0.1:3000`, on the host's loopback only. Put a reverse proxy with HTTPS on the same host in
 front of it (Caddy, Nginx, Traefik…). Do not publish port 3000 on a public interface: the app trusts
 `X-Forwarded-For`, so a client that could reach it directly could pick its own address and get around the sign-in
 limits. HTTPS is required in production: session cookies are `Secure` and the launcher only talks to `https` servers.
@@ -143,7 +148,8 @@ startup.
 
 ### Health check
 
-`GET /api/health` → `200 {"ok":true}` when the app and the database respond, `503` otherwise.
+`GET /api/health` → `200 {"ok":true}` when the app and the database respond (`SELECT 1` within 2 seconds),
+`503 {"ok":false}` otherwise.
 
 ### Scaling notes
 
@@ -192,7 +198,7 @@ docker rm -f takumi-pg-bench
 
 ```
 src/
-  hooks.server.ts            # startup (migrations, first admin) + session cookie → locals.user
+  hooks.server.ts            # startup (migrations, first admin), shutdown, body size limit, session cookie → locals.user
   lib/
     validation.ts            # shared rules: usernames, e-mails, passwords, slugs, version ordering
     format.ts                # dates, sizes, Spanish labels
