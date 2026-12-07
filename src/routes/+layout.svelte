@@ -2,6 +2,7 @@
   import '../app.css';
   import { page } from '$app/state';
   import Logo from '$lib/components/Logo.svelte';
+  import { CONTACT_EMAIL } from '$lib/legal';
 
   let { data, children } = $props();
 
@@ -83,9 +84,19 @@
       <a href="https://github.com/AloneX15/TakumiLauncher" target="_blank" rel="noopener noreferrer">GitHub</a>
     </nav>
   </div>
-  <p class="container muted small disclaimer">
-    Takumi Launcher no es un producto oficial de Minecraft. No está aprobado ni asociado con Mojang o Microsoft.
-  </p>
+  <!-- The notice the Minecraft Usage Guidelines ask for: not official, who is responsible and a contact. -->
+  <div class="container legal small">
+    <p class="disclaimer">
+      NO ES UN PRODUCTO OFICIAL DE MINECRAFT. NO ESTÁ APROBADO POR MOJANG NI POR MICROSOFT NI ASOCIADO CON ELLOS.
+    </p>
+    <p class="muted" lang="en">
+      NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+    </p>
+    <p class="muted">
+      Takumi Launcher lo publica TakumiStudios, responsable del launcher y de esta web. Contacto:
+      <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>
+    </p>
+  </div>
 </footer>
 
 <style>
@@ -227,8 +238,18 @@
     color: var(--muted);
   }
 
+  .legal {
+    margin-top: 16px;
+  }
+
+  .legal p {
+    margin: 0 0 4px;
+  }
+
   .disclaimer {
-    margin-top: 14px;
+    color: var(--text);
+    font-weight: 600;
+    letter-spacing: 0.02em;
   }
 
   @media (max-width: 640px) {
