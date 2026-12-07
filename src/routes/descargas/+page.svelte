@@ -37,6 +37,10 @@
     <p class="muted">
       Descarga Takumi Launcher para Windows, macOS o Linux. Al abrirlo te pedirá iniciar sesión con tu cuenta de Takumi.
     </p>
+    <p class="small notice">
+      Takumi Launcher no es un producto oficial de Minecraft. No está aprobado por Mojang ni por Microsoft ni asociado
+      con ellos.
+    </p>
   </div>
 
   {#if latest}
@@ -157,6 +161,11 @@
 </div>
 
 <style>
+  .page-head .notice {
+    margin-top: 8px;
+    font-weight: 600;
+  }
+
   .latest {
     display: flex;
     align-items: center;
