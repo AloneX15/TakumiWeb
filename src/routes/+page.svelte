@@ -1,9 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import GuideCard from '$lib/components/GuideCard.svelte';
   import Logo from '$lib/components/Logo.svelte';
   import PostCard from '$lib/components/PostCard.svelte';
+  import Seo from '$lib/components/Seo.svelte';
   import { PLATFORM_NAMES, detectPlatform, type Platform } from '$lib/downloads';
   import { formatBytes, formatDate } from '$lib/format';
+  import { SITE_DESCRIPTION, faqLd, organizationLd, softwareLd, websiteLd } from '$lib/seo';
 
   let { data } = $props();
   /** Windows until the browser says otherwise (and when JavaScript is off). */
@@ -48,17 +52,21 @@
           scrollTrigger: { trigger: home, start: 'top top', end: 'bottom bottom', scrub: 0.3 },
         });
       }, home);
-      // Three.js is only needed for the desktop hero, which is hidden on mobile.
-      const { createHeroScene } = await import('$lib/components/hero-scene');
-      if (disposed) return;
       media.add('(min-width: 821px) and (prefers-reduced-motion: no-preference)', () => {
         const progress = { value: 0 };
-        const destroy = createHeroScene(sceneHost, progress);
+        let active = true;
+        let destroy = () => {};
+        // Three.js is only needed for the desktop hero, which is hidden on mobile: phones never download it.
+        import('$lib/components/hero-scene')
+          .then(({ createHeroScene }) => {
+            if (active) destroy = createHeroScene(sceneHost, progress);
+          })
+          .catch((error) => console.warn('No se pudo cargar la escena', error));
         gsap.to(progress, {
           value: 1, ease: 'none',
           scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: 1 },
         });
-        return destroy;
+        return () => { active = false; destroy(); };
       }, home);
     }
     void animate().catch((error) => console.warn('No se pudieron cargar las animaciones', error));
@@ -91,11 +99,59 @@
       text: 'Hecho en Rust. Descargas en paralelo verificadas y credenciales guardadas en el sistema.',
     },
   ];
+
+  const STEPS = [
+    { title: 'Crea tu cuenta', text: 'Regístrate gratis en esta web. Es la cuenta con la que entras en el launcher.' },
+    { title: 'Descarga el launcher', text: 'Instálalo en Windows, macOS o Linux e inicia sesión.' },
+    { title: 'Crea una instancia y juega', text: 'Elige versión y cargador de mods, o instala un modpack, y pulsa Jugar.' },
+  ];
+
+  const FAQ = [
+    {
+      question: '¿Takumi Launcher es gratis?',
+      answer:
+        'Sí. El launcher y la cuenta de Takumi son gratuitos. Minecraft es un juego de Mojang y Microsoft, y se compra aparte en su web oficial.',
+    },
+    {
+      question: '¿En qué sistemas funciona?',
+      answer:
+        'En Windows, en macOS (Intel y Apple Silicon) y en Linux, con un AppImage para casi cualquier distribución y un paquete .deb.',
+    },
+    {
+      question: '¿Qué versiones y cargadores de mods admite?',
+      answer:
+        'Todas las versiones de Minecraft: Java Edition que publica Mojang, incluidas las antiguas y las snapshots, con Fabric, Quilt, Forge y NeoForge en las versiones en las que existan.',
+    },
+    {
+      question: '¿Puedo instalar modpacks?',
+      answer:
+        'Sí, los de Modrinth: desde el buscador del launcher o con un archivo .mrpack. Los modpacks de CurseForge todavía no son compatibles.',
+    },
+    {
+      question: '¿Tengo que instalar Java?',
+      answer: 'No. El launcher descarga el Java que necesita cada versión de Minecraft y lo usa solo para esa versión.',
+    },
+    {
+      question: '¿Es un producto oficial de Minecraft?',
+      answer:
+        'No. Takumi Launcher lo publica TakumiStudios. No está aprobado por Mojang ni por Microsoft ni asociado con ellos.',
+    },
+  ];
+
+  const origin = $derived(page.url.origin);
 </script>
 
-<svelte:head>
-  <title>Takumi Launcher · Launcher de Minecraft</title>
-</svelte:head>
+<Seo
+  title="Takumi Launcher: launcher de Minecraft con mods y modpacks"
+  description={SITE_DESCRIPTION}
+  path="/"
+  jsonLd={[
+    websiteLd(origin),
+    organizationLd(origin),
+    ...(data.release ? [softwareLd(origin, data.release)] : []),
+    faqLd(FAQ),
+  ]}
+/>
 
 <div class="home" bind:this={home}>
 <div class="scroll-progress" aria-hidden="true"></div>
@@ -143,7 +199,9 @@
   </div>
 </section>
 
-<section class="container features">
+<section class="container block">
+  <h2 data-reveal>Un launcher de Minecraft con todo incluido</h2>
+  <div class="features">
   {#each FEATURES as feature, index}
     <div class="feature-reveal" data-reveal>
     <div class="card feature">
@@ -153,13 +211,42 @@
     </div>
     </div>
   {/each}
+  </div>
 </section>
 
-<section class="container news">
+<section class="container block">
+  <h2 data-reveal>Empieza a jugar en tres pasos</h2>
+  <ol class="steps">
+    {#each STEPS as step, index}
+      <li data-reveal>
+        <span class="step-number" aria-hidden="true">{index + 1}</span>
+        <div>
+          <h3>{step.title}</h3>
+          <p class="muted">{step.text}</p>
+        </div>
+      </li>
+    {/each}
+  </ol>
+</section>
+
+<section class="container block">
+  <div class="row head" data-reveal>
+    <h2>Guías de Minecraft</h2>
+    <div class="spacer"></div>
+    <a href="/guias">Ver todas las guías →</a>
+  </div>
+  <div class="guides">
+    {#each data.guides as guide (guide.slug)}
+      <div data-reveal><GuideCard {guide} /></div>
+    {/each}
+  </div>
+</section>
+
+<section class="container block">
   <div class="row head" data-reveal>
     <h2>Últimas noticias</h2>
     <div class="spacer"></div>
-    <a href="/noticias">Ver todas →</a>
+    <a href="/noticias">Ver todas las noticias →</a>
   </div>
   {#if data.posts.length}
     <div class="posts">
@@ -170,6 +257,18 @@
   {:else}
     <div class="card empty" data-reveal>Todavía no hay noticias publicadas.</div>
   {/if}
+</section>
+
+<section class="container block">
+  <h2 data-reveal>Preguntas frecuentes</h2>
+  <div class="faq">
+    {#each FAQ as item}
+      <details class="card">
+        <summary>{item.question}</summary>
+        <p class="muted">{item.answer}</p>
+      </details>
+    {/each}
+  </div>
 </section>
 </div>
 
@@ -271,7 +370,6 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
     gap: 16px;
-    padding-top: 56px;
   }
 
   .feature h3 {
@@ -282,8 +380,72 @@
     font-size: 14px;
   }
 
-  .news {
+  .block {
     padding-top: 56px;
+  }
+
+  .block > h2 {
+    margin-bottom: 18px;
+  }
+
+  .block h2 {
+    font-size: 24px;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 24px;
+    list-style: none;
+    padding: 0;
+  }
+
+  .steps li {
+    display: flex;
+    gap: 14px;
+  }
+
+  .step-number {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+    font-weight: 700;
+  }
+
+  .steps p {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+
+  .guides {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+
+  .faq {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .faq details {
+    padding: 0;
+  }
+
+  .faq summary {
+    padding: 14px 18px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .faq p {
+    padding: 0 18px 16px;
   }
 
   .head {

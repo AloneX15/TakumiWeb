@@ -23,6 +23,11 @@ describe('renderMarkdown', () => {
     expect(renderMarkdown('[x](//evil.example/a)')).not.toContain('evil.example');
   });
 
+  it('leaves the only h1 to the page and loads images lazily', () => {
+    expect(renderMarkdown('# Hola')).toContain('<h2>Hola</h2>');
+    expect(renderMarkdown('![a](https://cdn.example/a.png)')).toContain('loading="lazy"');
+  });
+
   it('only allows https images', () => {
     expect(renderMarkdown('![a](https://cdn.example/a.png)')).toContain('src="https://cdn.example/a.png"');
     expect(renderMarkdown('![a](http://cdn.example/a.png)')).not.toContain('http://cdn.example');

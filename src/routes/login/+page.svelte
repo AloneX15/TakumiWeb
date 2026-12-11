@@ -1,6 +1,7 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
   import { page } from '$app/state';
+  import Seo from '$lib/components/Seo.svelte';
   import AuthCard from '$lib/components/AuthCard.svelte';
 
   let { form } = $props();
@@ -8,9 +9,10 @@
   const registerHref = $derived(`/registro${page.url.search}`);
 </script>
 
-<svelte:head>
-  <title>Iniciar sesión · Takumi Launcher</title>
-</svelte:head>
+<Seo
+  title="Iniciar sesión · Takumi Launcher"
+  description="Entra en tu cuenta de Takumi para gestionar tu perfil, tu skin y tus instancias privadas. Es la misma cuenta que usas en Takumi Launcher."
+/>
 
 <AuthCard title="Iniciar sesión" subtitle="Usa la misma cuenta que en el launcher.">
   <form

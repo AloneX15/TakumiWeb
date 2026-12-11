@@ -299,6 +299,14 @@ los launchers antiguos (y para Takumi Gate y el mod de skins, que usan la URL co
 - Las URL absolutas que devuelve la API (`/api/news` → `url`, `/api/releases/latest` → `download_url`, `page_url`)
   pasan a usar `takumimc.com` también para los launchers antiguos que llamen por `takumilabs.org`.
 
+**Buscadores**
+
+- [ ] En Google Search Console, verificar `takumimc.com` y usar *Configuración → Cambio de dirección* desde la propiedad de
+  `takumilabs.org`. En Bing Webmaster Tools, añadir el sitio nuevo. Enviar en los dos `https://takumimc.com/sitemap.xml`
+  (`robots.txt`, el sitemap y las URL canónicas cambian solos con `ORIGIN`).
+- [ ] Mantener la redirección 308 al menos un año. Si `takumilabs.org` se reutiliza antes para otra cosa, se pierde el
+  posicionamiento que aún no se haya traspasado.
+
 **Launcher y mods**
 
 - [ ] Repo del launcher → secreto `TAKUMI_WEB_URL=https://takumimc.com`, y cambiar el valor por defecto

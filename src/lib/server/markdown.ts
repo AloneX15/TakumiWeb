@@ -11,7 +11,7 @@ export function renderMarkdown(source: string): string {
     allowedAttributes: {
       // target/rel are only set by transformTags below (sanitize-html filters after transforming).
       a: ['href', 'title', 'target', 'rel'],
-      img: ['src', 'alt', 'title', 'width', 'height'],
+      img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
       code: ['class'],
       th: ['align'],
       td: ['align'],
@@ -22,6 +22,8 @@ export function renderMarkdown(source: string): string {
     // `//host/path` links would leave the site without being marked as external.
     allowProtocolRelative: false,
     transformTags: {
+      // The page's own title is its only <h1>.
+      h1: 'h2',
       a: (tagName, { target: _target, rel: _rel, ...attribs }) => {
         const external = /^https?:\/\//.test(attribs.href ?? '');
         return {

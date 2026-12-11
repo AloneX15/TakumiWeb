@@ -1,6 +1,9 @@
 <script lang="ts">
   import PostCard from '$lib/components/PostCard.svelte';
+  import Seo from '$lib/components/Seo.svelte';
+  import { page } from '$app/state';
   import { CATEGORY_LABELS } from '$lib/format';
+  import { breadcrumbLd } from '$lib/seo';
 
   let { data } = $props();
 
@@ -8,6 +11,29 @@
     { value: null, label: 'Todo' },
     ...Object.entries(CATEGORY_LABELS).map(([value, label]) => ({ value, label })),
   ];
+
+  const HEADINGS = {
+    news: 'Noticias de Takumi Launcher',
+    update: 'Actualizaciones de Takumi Launcher',
+    blog: 'Blog de Takumi Launcher',
+  } as const;
+  const DESCRIPTIONS = {
+    news: 'Noticias de Takumi Launcher: anuncios, eventos y novedades del launcher de Minecraft de TakumiStudios.',
+    update: 'Qué cambia en cada versión de Takumi Launcher: funciones nuevas, mejoras y errores corregidos.',
+    blog: 'Artículos del equipo de Takumi sobre Minecraft, mods y el desarrollo de Takumi Launcher.',
+  } as const;
+  const description = $derived(
+    (data.category
+      ? DESCRIPTIONS[data.category]
+      : 'Novedades de Takumi Launcher: versiones nuevas, cambios del launcher de Minecraft y artículos del equipo de Takumi.') +
+      (data.page > 1 ? ` Página ${data.page} de ${data.pages}.` : ''),
+  );
+  const heading = $derived(data.category ? HEADINGS[data.category] : 'Noticias y novedades');
+  const title = $derived(
+    [data.category ? heading : 'Noticias y novedades de Takumi Launcher', data.page > 1 && `Página ${data.page}`]
+      .filter(Boolean)
+      .join(' · '),
+  );
 
   function href(category: string | null, page = 1) {
     const params = new URLSearchParams();
@@ -18,13 +44,17 @@
   }
 </script>
 
-<svelte:head>
-  <title>Noticias · Takumi Launcher</title>
-</svelte:head>
+<Seo
+  {title}
+  {description}
+  path={href(data.category, data.page)}
+  noindex={!data.posts.length}
+  jsonLd={[breadcrumbLd(page.url.origin, [{ name: 'Noticias', path: '/noticias' }])]}
+/>
 
 <div class="container page">
   <div class="page-head">
-    <h1>Noticias</h1>
+    <h1>{heading}</h1>
     <p class="muted">Novedades, actualizaciones del launcher y artículos del equipo de Takumi.</p>
   </div>
 

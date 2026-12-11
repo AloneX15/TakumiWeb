@@ -1,7 +1,10 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { page } from '$app/state';
+  import Seo from '$lib/components/Seo.svelte';
   import { PLATFORM_NAMES, detectPlatform, kindLabel, shortKind, type Download, type Platform } from '$lib/downloads';
   import { formatBytes, formatDate } from '$lib/format';
+  import { breadcrumbLd, softwareLd } from '$lib/seo';
 
   let { data } = $props();
 
@@ -27,13 +30,20 @@
   const betaFile = $derived(latestBeta ? (mainFor(latestBeta.downloads, platform) ?? latestBeta.downloads[0]) : null);
 </script>
 
-<svelte:head>
-  <title>Descargas · Takumi Launcher</title>
-</svelte:head>
+<Seo
+  title="Descargar Takumi Launcher para Windows, macOS y Linux"
+  description="Descarga gratis Takumi Launcher{latest
+    ? ` ${latest.version}`
+    : ''} para Windows (.exe), macOS (Intel y Apple Silicon) y Linux (AppImage y .deb). Instrucciones, SHA-256 e historial de versiones."
+  jsonLd={[
+    ...(latest ? [softwareLd(page.url.origin, latest)] : []),
+    breadcrumbLd(page.url.origin, [{ name: 'Descargas', path: '/descargas' }]),
+  ]}
+/>
 
 <div class="container page">
   <div class="page-head">
-    <h1>Descargas</h1>
+    <h1>Descargar Takumi Launcher</h1>
     <p class="muted">
       Descarga Takumi Launcher para Windows, macOS o Linux. Al abrirlo te pedirá iniciar sesión con tu cuenta de Takumi.
     </p>

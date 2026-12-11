@@ -2,6 +2,7 @@ import { error, type Handle, type RequestEvent, type ServerInit } from '@sveltej
 import { SESSION_COOKIE, cookieOptions, publicUser, validateSession } from '$lib/server/auth';
 import { bootstrap } from '$lib/server/bootstrap';
 import { closeDatabase } from '$lib/server/db';
+import { INDEXABLE_ROUTES } from '$lib/seo';
 
 export const init: ServerInit = async () => {
   await bootstrap();
@@ -91,5 +92,8 @@ export const handle: Handle = async ({ event, resolve }) => {
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.headers.set('X-Frame-Options', 'DENY');
+  // Search engines only index the pages listed in INDEXABLE_ROUTES (robots.txt already keeps them off the API).
+  const route = event.route.id ?? '';
+  if (!INDEXABLE_ROUTES.has(route) && !route.startsWith('/api/')) response.headers.set('X-Robots-Tag', 'noindex');
   return response;
 };
