@@ -20,7 +20,8 @@ in sync with `apps/launcher/src-tauri/src/session.rs` and `.github/workflows/rel
 
 1. On start the launcher shows a mandatory sign-in screen. Nothing else is reachable without a Takumi session.
 2. **"¿No tienes cuenta? Regístrate"** opens `{web}/registro` in the browser. Accounts are only created on the
-   website.
+   website. A launcher shown in English can open `{web}/en/registro` and `{web}/en/cuenta`, the same pages in
+   English. The API itself (paths and messages) has one language, Spanish, and never moves under `/en`.
 3. The user signs in with their **username or e-mail** and password. Errors come from the server and are shown
    as-is (wrong password, suspended account with its reason, too many attempts…).
 4. The sidebar shows the Takumi username (a link to `{web}/cuenta`) and a **"Cerrar sesión"** button.

@@ -3,15 +3,17 @@
  * Everything takes the site's origin as an argument, so the domain is never written here. Safe for the browser.
  */
 import { PLATFORM_NAMES, type Platform } from './downloads';
+import { localizePath, type Locale } from './i18n/core';
+import { en } from './i18n/en';
+import { es } from './i18n/es';
+
+const TEXTS = { es, en };
 
 export const SITE_NAME = 'Takumi Launcher';
 export const PUBLISHER = 'TakumiStudios';
 export const GITHUB_URL = 'https://github.com/AloneX15/TakumiLauncher';
-export const SITE_DESCRIPTION =
-  'Launcher de Minecraft gratuito para Windows, macOS y Linux. Instala Fabric, Forge, NeoForge o Quilt, mods y modpacks de Modrinth con un clic.';
-
-/** Default link preview image (static/og.png). */
-export const OG_IMAGE = { path: '/og.png', width: 1200, height: 630, alt: 'Takumi Launcher, launcher de Minecraft' };
+/** Default link preview image (static/og.png); its alt text is in the messages (meta.ogImageAlt). */
+export const OG_IMAGE = { path: '/og.png', width: 1200, height: 630 };
 
 /**
  * Route ids that search engines may index. Every other page (account, admin, private instances, invitations…) is
@@ -84,6 +86,7 @@ export function organizationLd(origin: string): JsonLd {
   };
 }
 
+/** One site in two languages. */
 export function websiteLd(origin: string): JsonLd {
   return {
     '@type': 'WebSite',
@@ -91,27 +94,27 @@ export function websiteLd(origin: string): JsonLd {
     name: SITE_NAME,
     alternateName: ['Takumi', 'TakumiLauncher'],
     url: `${origin}/`,
-    inLanguage: 'es',
+    inLanguage: ['es', 'en'],
     publisher: { '@id': `${origin}/#organization` },
   };
 }
 
 type ReleaseSummary = { version: string; publishedAt: Date | string | null; downloads: { platform: Platform }[] };
 
-export function softwareLd(origin: string, release: ReleaseSummary): JsonLd {
+export function softwareLd(origin: string, release: ReleaseSummary, locale: Locale): JsonLd {
   const platforms = [...new Set(release.downloads.map((d) => PLATFORM_NAMES[d.platform]))];
   return {
     '@type': 'SoftwareApplication',
     '@id': `${origin}/#software`,
     name: SITE_NAME,
-    description: SITE_DESCRIPTION,
-    url: `${origin}/`,
+    description: TEXTS[locale].meta.siteDescription,
+    url: origin + localizePath('/', locale),
     image: `${origin}/icon-512.png`,
     applicationCategory: 'GameApplication',
     operatingSystem: platforms.join(', '),
     softwareVersion: release.version,
     ...(release.publishedAt && { dateModified: iso(release.publishedAt) }),
-    downloadUrl: `${origin}/descargas`,
+    downloadUrl: origin + localizePath('/descargas', locale),
     inLanguage: ['es', 'en'],
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
     publisher: { '@id': `${origin}/#organization` },
@@ -120,7 +123,10 @@ export function softwareLd(origin: string, release: ReleaseSummary): JsonLd {
 
 type ArticleInput = {
   type: 'NewsArticle' | 'BlogPosting' | 'TechArticle';
+  /** The page's own path, with its language prefix. */
   path: string;
+  /** Language of the text (news posts are written in Spanish on every page). */
+  locale: Locale;
   title: string;
   description: string;
   /** Absolute URL; the site's preview image when missing. */
@@ -144,15 +150,15 @@ export function articleLd(origin: string, article: ArticleInput): JsonLd {
     author: article.author ? { '@type': 'Person', name: article.author } : organization,
     publisher: { ...organization, logo: { '@type': 'ImageObject', url: `${origin}/icon-512.png` } },
     mainEntityOfPage: `${origin}${article.path}`,
-    inLanguage: 'es',
+    inLanguage: article.locale,
   };
 }
 
-/** `trail`: pages after the home page, in order. */
-export function breadcrumbLd(origin: string, trail: { name: string; path: string }[]): JsonLd {
+/** `trail`: pages after the home page, in order, with their language prefix. */
+export function breadcrumbLd(origin: string, locale: Locale, trail: { name: string; path: string }[]): JsonLd {
   return {
     '@type': 'BreadcrumbList',
-    itemListElement: [{ name: 'Inicio', path: '/' }, ...trail].map((item, index) => ({
+    itemListElement: [{ name: TEXTS[locale].meta.home, path: localizePath('/', locale) }, ...trail].map((item, index) => ({
       '@type': 'ListItem',
       position: index + 1,
       name: item.name,

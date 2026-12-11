@@ -35,10 +35,15 @@ The app is stateless apart from the database, so it can run as several instances
 - News section with three categories (news, launcher updates, blog), filters and pagination; each post has its own page
 - Downloads page: latest release, beta channel, full version history with notes, SHA-256 and file size;
   downloads are counted and redirected to the installer on GitHub Releases
-- Minecraft guides (`/guias`), written in Markdown in `src/lib/server/guides/`
+- Minecraft guides (`/guias`), written in Markdown in `src/lib/server/guides/<language>/`, with their own slug in
+  each language
+- Two languages: Spanish at the root and English under `/en` (home, downloads, news, guides, sign-up, sign-in and
+  "Mi cuenta"); a switch in the header and the footer. Texts live in `src/lib/i18n/`; pages announce each other with
+  `hreflang`. News posts are written in Spanish only: their English page points its canonical URL to the Spanish one.
+  The admin panel, private instances and the API stay in Spanish
 - Search engines and link previews: `/robots.txt`, `/sitemap.xml`, `/noticias/rss.xml`, and for each public page a
   description, canonical URL, Open Graph tags and schema.org data (`<Seo>` and `src/lib/seo.ts`). **A new public page
-  has to be added to `INDEXABLE_ROUTES` in `src/lib/seo.ts` and to `src/routes/sitemap.xml`**; any other route is
+  has to be added to `INDEXABLE_ROUTES` in `src/lib/seo.ts` and to `src/routes/sitemap.xml` (in both languages)**; any other route is
   answered with `X-Robots-Tag: noindex`
 - Sign-up, sign-in, sign-out
 - "Mi cuenta": change e-mail and password, list of open sessions (browsers **and launchers**) with the option to
@@ -208,10 +213,14 @@ docker rm -f takumi-pg-bench
 
 ```
 src/
-  hooks.server.ts            # startup (migrations, first admin), shutdown, body size limit, session cookie → locals.user
+  hooks.server.ts            # startup (migrations, first admin), shutdown, body size limit, session cookie → locals.user,
+                             # language → locals.locale
+  hooks.ts                   # reroute: /en/… is served by the same routes
   lib/
+    i18n/                    # languages: es.ts, en.ts (UI texts), server-messages.ts (English for server messages)
+    seo.ts                   # titles, descriptions, schema.org data
     validation.ts            # shared rules: usernames, e-mails, passwords, slugs, version ordering
-    format.ts                # dates, sizes, Spanish labels
+    format.ts                # dates, sizes, Spanish labels (admin panel)
     components/              # Logo, PostCard, MarkdownEditor, PostForm, ReleaseForm, AuthCard
     server/
       db/schema.ts           # users, sessions, posts, releases
@@ -219,10 +228,11 @@ src/
       auth.ts                # Argon2, web/launcher sessions, roles
       guards.ts              # page/API guards and helpers
       content.ts             # published posts and releases
+      guides/                # Minecraft guides: es/ and en/ Markdown
       posts.ts, releases.ts, users.ts, markdown.ts, rate-limit.ts, bootstrap.ts
   routes/
     +page.svelte             # home
-    noticias/, descargas/    # public news and downloads
+    noticias/, descargas/, guias/  # public news, downloads and guides
     registro/, login/, logout/, cuenta/
     admin/                   # dashboard, noticias, versiones, usuarios
     api/                     # launcher, news, releases, health

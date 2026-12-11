@@ -6,8 +6,9 @@
   import PostCard from '$lib/components/PostCard.svelte';
   import Seo from '$lib/components/Seo.svelte';
   import { PLATFORM_NAMES, detectPlatform, type Platform } from '$lib/downloads';
-  import { formatBytes, formatDate } from '$lib/format';
-  import { SITE_DESCRIPTION, faqLd, organizationLd, softwareLd, websiteLd } from '$lib/seo';
+  import { formatBytes } from '$lib/format';
+  import { i18n } from '$lib/i18n';
+  import { faqLd, organizationLd, softwareLd, websiteLd } from '$lib/seo';
 
   let { data } = $props();
   /** Windows until the browser says otherwise (and when JavaScript is off). */
@@ -73,83 +74,19 @@
     return () => { disposed = true; cleanup(); };
   });
 
-  const FEATURES = [
-    {
-      title: 'Instancias independientes',
-      text: 'Cada instancia con sus mundos, mods, memoria, Java y argumentos propios. Duplícalas en un clic.',
-    },
-    {
-      title: 'Todos los loaders',
-      text: 'Vanilla (incluidas las versiones antiguas), Fabric, Quilt, Forge y NeoForge.',
-    },
-    {
-      title: 'Mods de Modrinth',
-      text: 'Busca e instala mods, resource packs y shaders con sus dependencias. Actualízalos desde el launcher.',
-    },
-    {
-      title: 'Modpacks',
-      text: 'Instala modpacks de Modrinth desde el buscador integrado o importa un archivo .mrpack.',
-    },
-    {
-      title: 'Java automático',
-      text: 'Descarga el Java exacto que necesita cada versión. Sin instalar nada a mano.',
-    },
-    {
-      title: 'Rápido y seguro',
-      text: 'Hecho en Rust. Descargas en paralelo verificadas y credenciales guardadas en el sistema.',
-    },
-  ];
-
-  const STEPS = [
-    { title: 'Crea tu cuenta', text: 'Regístrate gratis en esta web. Es la cuenta con la que entras en el launcher.' },
-    { title: 'Descarga el launcher', text: 'Instálalo en Windows, macOS o Linux e inicia sesión.' },
-    { title: 'Crea una instancia y juega', text: 'Elige versión y cargador de mods, o instala un modpack, y pulsa Jugar.' },
-  ];
-
-  const FAQ = [
-    {
-      question: '¿Takumi Launcher es gratis?',
-      answer:
-        'Sí. El launcher y la cuenta de Takumi son gratuitos. Minecraft es un juego de Mojang y Microsoft, y se compra aparte en su web oficial.',
-    },
-    {
-      question: '¿En qué sistemas funciona?',
-      answer:
-        'En Windows, en macOS (Intel y Apple Silicon) y en Linux, con un AppImage para casi cualquier distribución y un paquete .deb.',
-    },
-    {
-      question: '¿Qué versiones y cargadores de mods admite?',
-      answer:
-        'Todas las versiones de Minecraft: Java Edition que publica Mojang, incluidas las antiguas y las snapshots, con Fabric, Quilt, Forge y NeoForge en las versiones en las que existan.',
-    },
-    {
-      question: '¿Puedo instalar modpacks?',
-      answer:
-        'Sí, los de Modrinth: desde el buscador del launcher o con un archivo .mrpack. Los modpacks de CurseForge todavía no son compatibles.',
-    },
-    {
-      question: '¿Tengo que instalar Java?',
-      answer: 'No. El launcher descarga el Java que necesita cada versión de Minecraft y lo usa solo para esa versión.',
-    },
-    {
-      question: '¿Es un producto oficial de Minecraft?',
-      answer:
-        'No. Takumi Launcher lo publica TakumiStudios. No está aprobado por Mojang ni por Microsoft ni asociado con ellos.',
-    },
-  ];
-
+  const m = $derived(i18n.m);
   const origin = $derived(page.url.origin);
 </script>
 
 <Seo
-  title="Takumi Launcher: launcher de Minecraft con mods y modpacks"
-  description={SITE_DESCRIPTION}
+  title={m.home.title}
+  description={m.meta.siteDescription}
   path="/"
   jsonLd={[
     websiteLd(origin),
     organizationLd(origin),
-    ...(data.release ? [softwareLd(origin, data.release)] : []),
-    faqLd(FAQ),
+    ...(data.release ? [softwareLd(origin, data.release, i18n.locale)] : []),
+    faqLd(m.home.faq),
   ]}
 />
 
@@ -158,33 +95,30 @@
 <section class="hero">
   <div class="container hero-inner">
     <div class="copy">
-      <span class="badge accent">Launcher de Minecraft</span>
-      <h1>Juega a Minecraft a tu manera, <span class="hl">sin complicaciones.</span></h1>
-      <p class="lead muted">
-        Takumi Launcher instala versiones, loaders, mods y modpacks por ti. Rápido, ligero y pensado para que solo
-        tengas que darle a jugar.
-      </p>
+      <span class="badge accent">{m.home.badge}</span>
+      <h1>{m.home.heading} <span class="hl">{m.home.headingHighlight}</span></h1>
+      <p class="lead muted">{m.home.lead}</p>
       <div class="row actions">
         {#if data.release}
           {#if ownFile}
             <a class="btn primary large" href={ownFile.href} data-sveltekit-reload>
-              Descargar para {PLATFORM_NAMES[platform]}
+              {m.home.downloadFor(PLATFORM_NAMES[platform])}
             </a>
           {:else}
-            <a class="btn primary large" href="/descargas">Descargas</a>
+            <a class="btn primary large" href={i18n.path('/descargas')}>{m.home.downloads}</a>
           {/if}
           <span class="muted small">
-            v{data.release.version} · {formatDate(data.release.publishedAt)}
+            v{data.release.version} · {i18n.date(data.release.publishedAt)}
             {#if ownFile?.fileSize}· {formatBytes(ownFile.fileSize)}{/if}
-            · <a href="/descargas">Otros sistemas</a>
+            · <a href={i18n.path('/descargas')}>{m.home.otherSystems}</a>
           </span>
         {:else}
-          <a class="btn primary large" href="/descargas">Descargas</a>
-          <span class="muted small">Muy pronto disponible.</span>
+          <a class="btn primary large" href={i18n.path('/descargas')}>{m.home.downloads}</a>
+          <span class="muted small">{m.home.comingSoon}</span>
         {/if}
       </div>
       <p class="muted small account-hint">
-        Necesitas una cuenta de Takumi para usar el launcher. <a href="/registro">Crea la tuya gratis</a>.
+        {m.home.accountHint} <a href={i18n.path('/registro')}>{m.home.accountHintLink}</a>.
       </p>
     </div>
     <div class="art" aria-hidden="true">
@@ -200,9 +134,9 @@
 </section>
 
 <section class="container block">
-  <h2 data-reveal>Un launcher de Minecraft con todo incluido</h2>
+  <h2 data-reveal>{m.home.featuresTitle}</h2>
   <div class="features">
-  {#each FEATURES as feature, index}
+  {#each m.home.features as feature, index}
     <div class="feature-reveal" data-reveal>
     <div class="card feature">
       <span class="feature-number" aria-hidden="true">0{index + 1}</span>
@@ -215,9 +149,9 @@
 </section>
 
 <section class="container block">
-  <h2 data-reveal>Empieza a jugar en tres pasos</h2>
+  <h2 data-reveal>{m.home.stepsTitle}</h2>
   <ol class="steps">
-    {#each STEPS as step, index}
+    {#each m.home.steps as step, index}
       <li data-reveal>
         <span class="step-number" aria-hidden="true">{index + 1}</span>
         <div>
@@ -231,9 +165,9 @@
 
 <section class="container block">
   <div class="row head" data-reveal>
-    <h2>Guías de Minecraft</h2>
+    <h2>{m.home.guidesTitle}</h2>
     <div class="spacer"></div>
-    <a href="/guias">Ver todas las guías →</a>
+    <a href={i18n.path('/guias')}>{m.home.allGuides}</a>
   </div>
   <div class="guides">
     {#each data.guides as guide (guide.slug)}
@@ -244,9 +178,9 @@
 
 <section class="container block">
   <div class="row head" data-reveal>
-    <h2>Últimas noticias</h2>
+    <h2>{m.home.newsTitle}</h2>
     <div class="spacer"></div>
-    <a href="/noticias">Ver todas las noticias →</a>
+    <a href={i18n.path('/noticias')}>{m.home.allNews}</a>
   </div>
   {#if data.posts.length}
     <div class="posts">
@@ -255,14 +189,14 @@
       {/each}
     </div>
   {:else}
-    <div class="card empty" data-reveal>Todavía no hay noticias publicadas.</div>
+    <div class="card empty" data-reveal>{m.home.noNews}</div>
   {/if}
 </section>
 
 <section class="container block">
-  <h2 data-reveal>Preguntas frecuentes</h2>
+  <h2 data-reveal>{m.home.faqTitle}</h2>
   <div class="faq">
-    {#each FAQ as item}
+    {#each m.home.faq as item}
       <details class="card">
         <summary>{item.question}</summary>
         <p class="muted">{item.answer}</p>

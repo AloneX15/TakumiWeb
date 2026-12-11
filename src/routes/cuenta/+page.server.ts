@@ -8,6 +8,7 @@ import { requireUser } from '$lib/server/guards';
 import { getSkin, linkedAccounts, unlinkMinecraftAccount } from '$lib/server/skins';
 import { findConflict } from '$lib/server/users';
 import { checkEmail, checkPassword, normalizeEmail } from '$lib/validation';
+import { localizePath } from '$lib/i18n/core';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async (event) => {
@@ -98,7 +99,7 @@ export const actions: Actions = {
     const result = await requestAccountDeletion(user);
     if (!result.ok) return fail(400, { action: 'delete', error: result.error });
     event.cookies.delete(SESSION_COOKIE, { path: '/' });
-    redirect(303, `/cuenta/eliminada?hasta=${encodeURIComponent(result.deadline.toISOString())}`);
+    redirect(303, `${localizePath('/cuenta/eliminada', event.locals.locale)}?hasta=${encodeURIComponent(result.deadline.toISOString())}`);
   },
 
   unlinkMinecraft: async (event) => {

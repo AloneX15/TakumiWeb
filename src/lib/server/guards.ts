@@ -1,4 +1,5 @@
 import { error, json, redirect, type RequestEvent } from '@sveltejs/kit';
+import { localizePath } from '$lib/i18n/core';
 import type { Role } from './db/schema';
 import { hasRole, publicUser, validateSession } from './auth';
 
@@ -11,9 +12,12 @@ export const TWO_FACTOR_SETUP = '/cuenta/dos-pasos';
  */
 export function requireUser(event: Pick<RequestEvent, 'locals' | 'url'>, role: Role = 'user') {
   const user = event.locals.user;
-  if (!user) redirect(303, `/login?next=${encodeURIComponent(event.url.pathname + event.url.search)}`);
+  const { locale } = event.locals;
+  if (!user) {
+    redirect(303, `${localizePath('/login', locale)}?next=${encodeURIComponent(event.url.pathname + event.url.search)}`);
+  }
   if (!hasRole(user, role)) error(403, 'No tienes permiso para ver esta página.');
-  if (role !== 'user' && !event.locals.twoFactor) redirect(303, `${TWO_FACTOR_SETUP}?obligatorio`);
+  if (role !== 'user' && !event.locals.twoFactor) redirect(303, `${localizePath(TWO_FACTOR_SETUP, locale)}?obligatorio`);
   return user;
 }
 

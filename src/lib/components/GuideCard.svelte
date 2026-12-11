@@ -1,8 +1,8 @@
 <script lang="ts">
-  let { guide }: { guide: { slug: string; title: string; description: string } } = $props();
+  let { guide }: { guide: { href: string; title: string; description: string } } = $props();
 </script>
 
-<a class="guide card" href="/guias/{guide.slug}">
+<a class="guide card" href={guide.href}>
   <h3>{guide.title}</h3>
   <p class="muted">{guide.description}</p>
 </a>
