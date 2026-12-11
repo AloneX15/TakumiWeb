@@ -3,12 +3,15 @@
   import { page } from '$app/state';
   import Logo from '$lib/components/Logo.svelte';
   import { CONTACT_EMAIL } from '$lib/legal';
+  import { GITHUB_URL } from '$lib/seo';
 
   let { data, children } = $props();
 
   const NAV = [
     { href: '/noticias', label: 'Noticias' },
     { href: '/descargas', label: 'Descargas' },
+    // Only in the footer on phones: there is no room for a third link.
+    { href: '/guias', label: 'Guías', wideOnly: true },
   ];
 
   let menuOpen = $state(false);
@@ -21,8 +24,9 @@
 </script>
 
 <svelte:head>
+  <!-- Public pages add their description, canonical URL and previews with <Seo>. -->
   <title>Takumi Launcher</title>
-  <meta name="description" content="Takumi Launcher: el launcher de Minecraft rápido, seguro y con mods de Modrinth." />
+  <link rel="alternate" type="application/rss+xml" title="Noticias de Takumi Launcher" href="/noticias/rss.xml" />
 </svelte:head>
 
 <header>
@@ -37,7 +41,7 @@
 
     <nav class="links">
       {#each NAV as item}
-        <a href={item.href} class:current={page.url.pathname.startsWith(item.href)}>{item.label}</a>
+        <a href={item.href} class:current={page.url.pathname.startsWith(item.href)} class:hide-xs={item.wideOnly}>{item.label}</a>
       {/each}
     </nav>
 
@@ -81,7 +85,8 @@
     <nav class="row small">
       <a href="/noticias">Noticias</a>
       <a href="/descargas">Descargas</a>
-      <a href="https://github.com/AloneX15/TakumiLauncher" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="/guias">Guías</a>
+      <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
     </nav>
   </div>
   <!-- The notice the Minecraft Usage Guidelines ask for: not official, who is responsible and a contact. -->

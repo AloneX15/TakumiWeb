@@ -1,16 +1,38 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import Seo from '$lib/components/Seo.svelte';
   import { CATEGORY_LABELS, formatDate } from '$lib/format';
+  import { articleLd, breadcrumbLd } from '$lib/seo';
 
   let { data } = $props();
   const post = $derived(data.post);
+  const path = $derived(page.url.pathname);
 </script>
 
-<svelte:head>
-  <title>{post.title} · Takumi Launcher</title>
-  {#if post.excerpt}<meta name="description" content={post.excerpt} />{/if}
-  <meta property="og:title" content={post.title} />
-  {#if post.coverUrl}<meta property="og:image" content={post.coverUrl} />{/if}
-</svelte:head>
+<Seo
+  title="{post.title} · Takumi Launcher"
+  description={post.description}
+  type="article"
+  image={post.coverUrl}
+  publishedAt={post.publishedAt}
+  updatedAt={post.updatedAt}
+  jsonLd={[
+    articleLd(page.url.origin, {
+      type: post.category === 'blog' ? 'BlogPosting' : 'NewsArticle',
+      path,
+      title: post.title,
+      description: post.description,
+      image: post.coverUrl,
+      publishedAt: post.publishedAt,
+      updatedAt: post.updatedAt,
+      author: data.author,
+    }),
+    breadcrumbLd(page.url.origin, [
+      { name: 'Noticias', path: '/noticias' },
+      { name: post.title, path },
+    ]),
+  ]}
+/>
 
 <article class="container page">
   <a class="back small" href="/noticias">← Todas las noticias</a>
@@ -18,13 +40,13 @@
     <div class="row">
       <span class="badge accent">{CATEGORY_LABELS[post.category]}</span>
       <span class="muted small">
-        {formatDate(post.publishedAt)}{#if data.author}&nbsp;· por {data.author}{/if}
+        <time datetime={post.publishedAt?.toISOString()}>{formatDate(post.publishedAt)}</time>{#if data.author}&nbsp;· por {data.author}{/if}
       </span>
     </div>
     <h1>{post.title}</h1>
     {#if post.excerpt}<p class="lead muted">{post.excerpt}</p>{/if}
   </header>
-  {#if post.coverUrl}<img class="cover" src={post.coverUrl} alt="" />{/if}
+  {#if post.coverUrl}<img class="cover" src={post.coverUrl} alt={post.title} fetchpriority="high" />{/if}
   <div class="prose">
     {@html post.html}
   </div>

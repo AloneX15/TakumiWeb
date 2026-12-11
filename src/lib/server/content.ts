@@ -47,6 +47,18 @@ export function listPublishedPosts({
   });
 }
 
+/** Every published post, for the sitemap (a sitemap holds at most 50,000 URLs; this is far below and bounded). */
+export function listPostsForSitemap() {
+  return cached('posts:sitemap', CONTENT_TTL, () =>
+    db
+      .select({ slug: posts.slug, updatedAt: posts.updatedAt })
+      .from(posts)
+      .where(isPublished())
+      .orderBy(desc(posts.publishedAt))
+      .limit(5000),
+  );
+}
+
 export function getPublishedPost(slug: string) {
   return cached(`post:${slug}`, CONTENT_TTL, async () => {
     const [row] = await db

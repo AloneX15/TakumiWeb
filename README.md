@@ -7,7 +7,7 @@ One SvelteKit app covers three things:
 
 | Part | What it does | Where |
 | --- | --- | --- |
-| Public site | Home page, news/blog, launcher downloads, sign-up and sign-in | `/`, `/noticias`, `/descargas`, `/registro`, `/login`, `/cuenta` |
+| Public site | Home page, news/blog, guides, launcher downloads, sign-up and sign-in | `/`, `/noticias`, `/guias`, `/descargas`, `/registro`, `/login`, `/cuenta` |
 | Admin panel | Publish news, manage launcher releases, manage users | `/admin` |
 | API | Launcher sign-in, news feed, update check, release publishing from CI | `/api/*` |
 
@@ -35,6 +35,11 @@ The app is stateless apart from the database, so it can run as several instances
 - News section with three categories (news, launcher updates, blog), filters and pagination; each post has its own page
 - Downloads page: latest release, beta channel, full version history with notes, SHA-256 and file size;
   downloads are counted and redirected to the installer on GitHub Releases
+- Minecraft guides (`/guias`), written in Markdown in `src/lib/server/guides/`
+- Search engines and link previews: `/robots.txt`, `/sitemap.xml`, `/noticias/rss.xml`, and for each public page a
+  description, canonical URL, Open Graph tags and schema.org data (`<Seo>` and `src/lib/seo.ts`). **A new public page
+  has to be added to `INDEXABLE_ROUTES` in `src/lib/seo.ts` and to `src/routes/sitemap.xml`**; any other route is
+  answered with `X-Robots-Tag: noindex`
 - Sign-up, sign-in, sign-out
 - "Mi cuenta": change e-mail and password, list of open sessions (browsers **and launchers**) with the option to
   close them, and delete the account: it is locked at once (signed out everywhere, launcher and Takumi Gate

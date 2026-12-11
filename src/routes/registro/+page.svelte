@@ -1,5 +1,6 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
+  import Seo from '$lib/components/Seo.svelte';
   import AuthCard from '$lib/components/AuthCard.svelte';
   import { USERNAME_RULE } from '$lib/validation';
 
@@ -7,9 +8,10 @@
   let busy = $state(false);
 </script>
 
-<svelte:head>
-  <title>Crear cuenta · Takumi Launcher</title>
-</svelte:head>
+<Seo
+  title="Crear cuenta gratis · Takumi Launcher"
+  description="Crea gratis tu cuenta de Takumi y empieza a usar Takumi Launcher en Windows, macOS o Linux. Solo necesitas un nombre de usuario y un correo."
+/>
 
 <AuthCard title="Crear cuenta" subtitle="Con tu cuenta de Takumi inicias sesión en el launcher y en la web.">
   <form
