@@ -15,4 +15,5 @@ Al fusionar en `main`, el cambio se despliega en producción. Reglas completas e
 - [ ] Las variables de entorno nuevas están en `.env.example`, el README, `docs/DEPLOY.md` §3 y `deploy/compose.prod.yml`
 - [ ] Si cambia `deploy/compose.prod.yml` o hacen falta variables nuevas en el `.env` del servidor, ya están copiadas al VPS **antes** del merge
 - [ ] Todo punto de entrada nuevo con contraseña exige el segundo factor, y los poderes de editor o admin exigen 2FA (`requireUser` o `locals.twoFactor`)
-- [ ] Sin secretos ni valores reales en el repositorio
+- [ ] Sin secretos, valores reales ni datos de la infraestructura (IP, puertos, usuarios) en el repositorio, que es público
+- [ ] Las páginas públicas nuevas usan `<Seo>` y están en `INDEXABLE_ROUTES` y en el sitemap; las URL públicas existentes no cambian

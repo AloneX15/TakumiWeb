@@ -4,15 +4,22 @@ How [Takumi Launcher](https://github.com/AloneX15/TakumiLauncher) and this websi
 in sync with `apps/launcher/src-tauri/src/session.rs` and `.github/workflows/release.yml` in the launcher repository.
 
 ```
-                 ┌──────────────────── takumilabs.org (this repo) ────────────────────┐
-  Browser ──────▶│ /registro  /login  /cuenta  /descargas  /noticias  /admin           │
-                 │                                                                     │
-  Launcher ─────▶│ POST /api/launcher/login   GET /api/launcher/me                     │
-  (Rust, Tauri)  │ POST /api/launcher/logout  GET /api/news   GET /api/releases/latest │
-                 │                                                                     │
-  GitHub ───────▶│ POST /api/releases  (Bearer RELEASE_API_TOKEN)                      │
-  Actions        └─────────────────────────────────────────────────────────────────────┘
+                 ┌──────────────────── takumilabs.org (this repo) ─────────────────────┐
+  Browser ──────▶│ /registro  /login  /cuenta  /descargas  /noticias  /guias            │
+                 │ /instancias  /i/<token>  /admin                                      │
+                 │                                                                      │
+  Launcher ─────▶│ /api/launcher/*  (sign-in, session, instances, skins)    §1, §7, §8  │
+  (Rust, Tauri)  │ GET /api/news   GET /api/releases/latest                 §2, §3      │
+                 │                                                                      │
+  Takumi Gate ──▶│ /api/gate/*      (event server key)                      §7          │
+  Takumi Skins ─▶│ /api/skins/*     (game token)                            §8          │
+                 │                                                                      │
+  GitHub ───────▶│ POST /api/releases  (Bearer RELEASE_API_TOKEN)           §3          │
+  Actions        └──────────────────────────────────────────────────────────────────────┘
 ```
+
+The routes, methods and formats in this document are a contract: launchers and mods that are already published depend
+on them. Change them only in a way old clients keep working with.
 
 ## 1. Accounts and sign-in
 
@@ -24,7 +31,8 @@ in sync with `apps/launcher/src-tauri/src/session.rs` and `.github/workflows/rel
 3. The user signs in with their **username or e-mail** and password. Errors come from the server and are shown
    as-is (wrong password, suspended account with its reason, too many attempts…).
 4. The sidebar shows the Takumi username (a link to `{web}/cuenta`) and a **"Cerrar sesión"** button.
-5. The **"Iniciar sesión con Microsoft"** button is a placeholder for now: it only shows a "coming soon" notice.
+5. The **"Iniciar sesión con Microsoft"** button only shows a "coming soon" notice in launcher 0.1.1. The next
+   versions sign in with Microsoft in the player's browser; the Takumi session is still required.
 
 The Takumi account is the launcher's own identity. It also names the player's **offline profile**: the launcher
 creates exactly one, named after `user.username` (registration enforces the Minecraft name rules and usernames are
