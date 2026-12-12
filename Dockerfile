@@ -26,7 +26,7 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
 # --- Runtime -----------------------------------------------------------------------------------------------------------
 # Plain Alpine plus the node binary from the build stage: the same Node without npm, yarn and Corepack (~23 MB), which
 # the server never uses. Keep the Alpine version in step with the build stage (node needs its libstdc++).
-FROM alpine:3.24
+FROM alpine:3.25
 # /app/data is owned by node at build time, so nothing needs chown (or any capability) when the container starts.
 # An empty named volume mounted on /app/data/storage starts with this ownership.
 RUN apk add --no-cache libstdc++ \
