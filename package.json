@@ -38,7 +38,7 @@
   "dependencies": {
     "@node-rs/argon2": "^2.2.2",
     "drizzle-orm": "^0.45.4",
-    "marked": "^18.4.0",
+    "marked": "^18.4.1",
     "pngjs": "7.0.0",
     "postgres": "^3.4.9",
     "sanitize-html": "^2.18.2",
