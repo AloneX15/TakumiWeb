@@ -4,7 +4,7 @@ Cómo se despliega TakumiWeb en el VPS: arquitectura, configuración, despliegue
 migración de dominio, qué tener en cuenta al cambiar el repositorio ([§10](#10-cambios-en-el-repositorio)) y el alta
 del primer administrador con verificación en dos pasos ([§11](#11-primer-administrador-y-verificación-en-dos-pasos)).
 
-- VPS: Ubuntu 26.04, 1 vCPU, 2 GB de RAM (+2 GB de swap), 60 GB NVMe.
+- VPS: Ubuntu LTS, 1 vCPU, 2 GB de RAM (+2 GB de swap), 60 GB NVMe.
 - Dominio actual: `https://takumilabs.org`. Futuro: `https://takumimc.com` (ver [§9](#9-migración-de-dominio-a-takumimccom)).
 - El dominio solo se configura en `ORIGIN`. Ni el código ni las cookies lo llevan escrito.
 
@@ -129,7 +129,7 @@ En *Settings → Secrets and variables → Actions* del repositorio:
 | Nombre | Tipo | Valor |
 | --- | --- | --- |
 | `VPS_HOST` | Secreto | IP o nombre del VPS |
-| `VPS_SSH_PORT` | **Variable** (no secreto) | Puerto SSH del VPS: `2222`. Si no está definida, se usa 22 |
+| `VPS_SSH_PORT` | **Variable** (no secreto) | Puerto SSH del VPS. Si no está definida, se usa 22 |
 | `VPS_SSH_KEY` | Secreto | Clave privada SSH del usuario `deploy` (la que tiene el *forced command* en `authorized_keys`) |
 | `VPS_KNOWN_HOSTS` | Secreto | Línea de `known_hosts` del VPS. Obtenla con `ssh-keyscan -p <VPS_SSH_PORT> -t ed25519 <VPS_HOST>`. Con un puerto distinto de 22 la línea empieza por `[host]:puerto`; sin ese formato falla la verificación de la clave del host. Comprueba que la huella coincide con la del servidor (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`, ejecutado en el VPS) |
 | `PUBLIC_URL` | **Variable** (no secreto) | URL pública, p. ej. `https://takumilabs.org`. El workflow comprueba `PUBLIC_URL/api/health` tras desplegar |
@@ -282,6 +282,7 @@ los launchers antiguos (y para Takumi Gate y el mod de skins, que usan la URL co
   Recarga Caddy (`docker exec <contenedor de caddy> caddy reload --config /etc/caddy/Caddyfile`).
 - [ ] En `/srv/apps/takumiweb/.env`: `ORIGIN=https://takumimc.com` (y `SUPPORT_EMAIL` si usa el dominio viejo). Aplica con `docker compose up -d web` (Compose recrea el contenedor al cambiar el entorno).
 - [ ] Variable de GitHub `PUBLIC_URL=https://takumimc.com`.
+- [ ] Campo *Website* del «About» de los repositorios de GitHub (TakumiLauncher y este) → `https://takumimc.com`.
 
 **Efectos en cookies y sesiones**
 
@@ -330,6 +331,12 @@ los launchers antiguos (y para Takumi Gate y el mod de skins, que usan la URL co
 - [ ] Invalidar las sesiones web antiguas (ver arriba) y quitar el bloque `handle /api/*` de `takumilabs.org`.
 
 ## 10. Cambios en el repositorio
+
+> [!IMPORTANT]
+> **El repositorio es público.** Ni la documentación ni el código pueden llevar datos que solo sirvan para atacar el
+> servidor: IP o nombre del VPS, puerto SSH, versión exacta del sistema, usuarios, rutas de copias de seguridad,
+> contenido del `.env`. Esos valores viven en el VPS, en los secretos y variables de GitHub y en el gestor de
+> contraseñas.
 
 **Cada push a `main` despliega en producción.** Trabaja siempre en una rama y fusiona por pull request cuando el
 CI esté en verde. Las reglas que impone el VPS (memoria, cuerpos de petición, dominio, migraciones, contenedor sin

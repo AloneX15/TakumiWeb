@@ -9,11 +9,19 @@ One SvelteKit app covers three things:
 | --- | --- | --- |
 | Public site | Home page, news/blog, guides, launcher downloads, sign-up and sign-in | `/`, `/noticias`, `/guias`, `/descargas`, `/registro`, `/login`, `/cuenta` |
 | Admin panel | Publish news, manage launcher releases, manage users | `/admin` |
-| API | Launcher sign-in, news feed, update check, release publishing from CI | `/api/*` |
+| Private instances | Event modpacks that only invited members can play | `/instancias`, `/i/<token>` |
+| API | Launcher sign-in, news feed, update check, release publishing from CI, private instances, Takumi Gate, skins | `/api/*` |
 
 Every Takumi Launcher user needs a Takumi account. Accounts are created **only on this website**: the launcher's
 "Regístrate" button opens `/registro`, and the launcher signs in against this API. See
 **[docs/launcher-integration.md](docs/launcher-integration.md)** for the full contract between the two projects.
+
+| Document | For |
+| --- | --- |
+| [docs/launcher-integration.md](docs/launcher-integration.md) | The API and behaviour shared with the launcher, Takumi Gate and Takumi Skins |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Production: VPS, Caddy, deploys, rollback, backups, domain migration (Spanish) |
+| [CLAUDE.md](CLAUDE.md) | Rules every change must follow because of the production server (Spanish) |
+| [SECURITY.md](SECURITY.md) | How to report a vulnerability |
 
 ---
 
@@ -46,7 +54,7 @@ The app is stateless apart from the database, so it can run as several instances
   has to be added to `INDEXABLE_ROUTES` in `src/lib/seo.ts` and to `src/routes/sitemap.xml` (in both languages)**; any other route is
   answered with `X-Robots-Tag: noindex`
 - Sign-up, sign-in, sign-out
-- "Mi cuenta": change e-mail and password, list of open sessions (browsers **and launchers**) with the option to
+- "Mi cuenta": skin and cape, two-step verification (TOTP app and recovery codes), change e-mail and password, list of open sessions (browsers **and launchers**) with the option to
   close them, and delete the account: it is locked at once (signed out everywhere, launcher and Takumi Gate
   reject it) and erased 15 days later; until then support restores it from the admin panel. Sole owners of a
   private instance with other members must hand it over first; instances only they are in are erased with them
@@ -114,9 +122,12 @@ configuration (see [docs/launcher-integration.md](docs/launcher-integration.md#5
 | `DATABASE_URL` | Production | `postgres://user:pass@host:5432/db`. Empty → embedded PGlite in `./data/pglite`, in development only: the production server refuses to start without it |
 | `PGLITE_DIR` | No | Folder for the embedded database in development (default `./data/pglite`) |
 | `DATABASE_POOL_SIZE` | No | PostgreSQL connections per instance (default 5) |
-| `ORIGIN` | Production | Public URL, e.g. `https://takumilabs.org`. Used for form CSRF checks and the absolute links in the API. The production server refuses to start without it, or with plain `http` other than localhost |
+| `ORIGIN` | Production | Public URL, e.g. `https://takumilabs.org`. Used for form CSRF checks, the absolute links in the API, canonical URLs and the sitemap. The production server refuses to start without it, or with plain `http` other than localhost |
 | `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Development | First administrator; ignored once an admin exists. Not used in production: sign up and promote the account ([docs/DEPLOY.md §11](docs/DEPLOY.md#11-primer-administrador-y-verificación-en-dos-pasos)) |
 | `TOTP_ENCRYPTION_KEY` | Production | 32 bytes in base64 (`openssl rand -base64 32`) that encrypt the two-factor (TOTP) secrets. In development a key is kept in `./data/totp-key` |
+| `MANIFEST_SIGNING_KEY` | Production | Ed25519 private key (PKCS#8 DER, base64) that signs private instance manifests. **Never change it**: published launchers carry its public key. In development a key is kept in `./data/manifest-signing-key.der` |
+| `STORAGE_DIR` | No | Folder for uploaded files (instance files, skins), stored by SHA-256. Must be persistent and backed up (default `./data/storage`) |
+| `TAKUMI_GATE_INDEX_URL`, `TAKUMI_GATE_AUTO_UPDATE` | No | Development only: another Takumi Gate release index, or `false` to stop the hourly Gate updates |
 | `SUPPORT_EMAIL` | No | Support address shown to users who delete their account (they have 15 days to ask for it back) |
 | `RELEASE_API_TOKEN` | For CI releases | Shared secret the launcher's GitHub Actions uses to publish releases. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
 | `ADDRESS_HEADER`, `XFF_DEPTH` | Behind a proxy | Real client IP for rate limiting, e.g. `X-Forwarded-For` and `1`. Only safe when the app can be reached **solely** through a proxy that appends the peer address, and `XFF_DEPTH` matches the number of trusted proxies (Caddy alone: 1; Cloudflare + Caddy: 2) |
@@ -213,39 +224,50 @@ docker rm -f takumi-pg-bench
 
 ```
 src/
-  hooks.server.ts            # startup (migrations, first admin), shutdown, body size limit, session cookie → locals.user,
-                             # language → locals.locale
+  hooks.server.ts            # startup, shutdown, body size limit, session cookie and language → locals, security and
+                             # robots headers
   hooks.ts                   # reroute: /en/… is served by the same routes
+  params/legal.ts            # which paths are legal pages
   lib/
     i18n/                    # languages: es.ts, en.ts (UI texts), server-messages.ts (English for server messages)
-    seo.ts                   # titles, descriptions, schema.org data
+    seo.ts                   # site name, indexable routes, schema.org data (safe for the browser)
     validation.ts            # shared rules: usernames, e-mails, passwords, slugs, version ordering
-    format.ts                # dates, sizes, Spanish labels (admin panel)
-    components/              # Logo, PostCard, MarkdownEditor, PostForm, ReleaseForm, AuthCard
+    downloads.ts, format.ts  # download links per platform; dates, sizes and labels
+    components/              # Seo, Logo, cards, forms, cookie notice, Markdown editor, skin viewer, home page 3D scene
     server/
-      db/schema.ts           # users, sessions, posts, releases
-      db/index.ts            # PostgreSQL or PGlite connection + migrator
-      auth.ts                # Argon2, web/launcher sessions, roles
-      guards.ts              # page/API guards and helpers
-      content.ts             # published posts and releases
-      guides/                # Minecraft guides: es/ and en/ Markdown
-      legal/                 # terms, privacy and cookie policy: es/ and en/ Markdown
-      session-cookie.ts      # the only place that reads or writes the session cookie
-      posts.ts, releases.ts, users.ts, markdown.ts, rate-limit.ts, bootstrap.ts
+      db/schema.ts, db/index.ts   # tables; PostgreSQL (or PGlite in development) and the migrator
+      auth.ts, guards.ts          # Argon2, web/launcher sessions, roles; page and API guards
+      session-cookie.ts           # the only place that reads or writes the session cookie
+      notice-cookie.ts            # remembers that the cookie notice was read
+      two-factor/                 # TOTP, recovery codes, encrypted secrets
+      rate-limit.ts               # sign-in, sign-up and two-factor limits (in memory, per process)
+      content.ts, cache.ts        # published posts and releases, cached briefly in memory
+      posts.ts, releases.ts, users.ts, account-deletion.ts, markdown.ts
+      guides/                     # the guides, in Markdown: es/ and en/
+      legal/                      # terms, privacy and cookie policy, in Markdown: es/ and en/
+      instances/                  # private instances: storage, manifests and signing, access, Takumi Gate
+      skins.ts, skin-*.ts, game-tokens.ts   # Takumi Skins
+      bootstrap.ts                # migrations, first admin (development), periodic jobs
   routes/
     +page.svelte             # home
-    noticias/, descargas/, guias/  # public news, downloads and guides
-    registro/, login/, logout/, cuenta/
+    noticias/, guias/, descargas/        # public pages
     [legal=legal]/           # /condiciones, /privacidad, /cookies
-    admin/                   # dashboard, noticias, versiones, usuarios
-    api/                     # launcher, news, releases, health
-drizzle/                     # SQL migrations (committed)
-docs/launcher-integration.md # contract with Takumi Launcher
+    robots.txt/, sitemap.xml/, noticias/rss.xml/
+    registro/, login/, logout/, cuenta/  # accounts
+    instancias/, i/[token]/  # private instances and invite links
+    admin/                   # dashboard, news, releases, users
+    api/                     # launcher, news, releases, health, gate, skins
+drizzle/                     # SQL migrations (committed, applied on startup)
+deploy/compose.prod.yml      # production Compose file (copied by hand to the VPS)
+bench/                       # load test (throwaway database only)
+docs/                        # launcher contract and deployment guide
 ```
 
 ## Security
 
 - Passwords are hashed with Argon2id; unknown users take the same time to reject as wrong passwords.
+- Two-step verification (TOTP) for every account, required for editors and admins. Secrets are encrypted with
+  AES-256-GCM (`TOTP_ENCRYPTION_KEY`), recovery codes are hashed, and each code works once.
 - Session tokens are 256-bit random values; only their SHA-256 is stored. Web sessions last 30 days and launcher
   sessions 90 days, both renewed while in use.
 - Cookies are `HttpOnly`, `SameSite=Lax` and `Secure` in production; SvelteKit rejects cross-site form posts. The
@@ -267,5 +289,9 @@ docs/launcher-integration.md # contract with Takumi Launcher
   https, HSTS for this host (one year). Pages of signed-in users are `Cache-Control: private`.
 - The release token is compared in constant time via SHA-256 digests. A published version keeps its installer:
   `POST /api/releases` with a different `download_url` or `sha256` for it answers `409`.
+- Private instance manifests are signed with Ed25519 and checked by the launcher; files are only served to members.
+- Only public pages can be indexed: every other route answers with `X-Robots-Tag: noindex`.
+
+Found a vulnerability? See [SECURITY.md](SECURITY.md). Do not open a public issue.
 
 Takumi Launcher is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft.

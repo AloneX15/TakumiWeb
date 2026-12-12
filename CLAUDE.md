@@ -63,7 +63,9 @@ Antes de dar por terminado un cambio, comprueba que respeta todas estas reglas:
   versiones de Alpine a la vez y cambia de major de Node a propósito (Dependabot ignora esas majors).
 
 ### Configuración y secretos
-- Ningún secreto ni valor real en el repositorio. Los secretos viven en `/srv/apps/takumiweb/.env` en el VPS.
+- **El repositorio es público.** Ningún secreto ni valor real en el repositorio, y tampoco datos de la infraestructura
+  que no estén ya en el código: IP o nombre del VPS, puerto SSH, versión del sistema, usuarios, rutas de copias.
+  Los secretos viven en `/srv/apps/takumiweb/.env` en el VPS.
 - Una variable de entorno nueva se añade en **todos** estos sitios:
   - `.env.example`
   - la tabla de `README.md`
@@ -94,6 +96,13 @@ Antes de dar por terminado un cambio, comprueba que respeta todas estas reglas:
   publicados que dependen de ellos.
 - Tras la migración a takumimc.com, `takumilabs.org/api/*` seguirá llegando a esta app. Por eso `/api/*` no debe
   depender del host de la petición.
+
+### Buscadores (SEO)
+- Toda página pública usa `<Seo>` (`src/lib/components/Seo.svelte`) con su título y descripción, y se añade a
+  `INDEXABLE_ROUTES` (`src/lib/seo.ts`) y a `src/routes/sitemap.xml`. Cualquier otra ruta responde con
+  `X-Robots-Tag: noindex`, así que una página privada nueva queda fuera de los buscadores sin hacer nada.
+- No cambies las URL públicas (`/noticias/…`, `/guias/…`, `/descargas`): están indexadas. Si hace falta, redirige
+  con 308 desde la antigua.
 
 ## Verificación antes de abrir o fusionar una PR
 
