@@ -19,3 +19,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # The types have to describe the Node.js version production runs (see the Dockerfile): raise both together.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
