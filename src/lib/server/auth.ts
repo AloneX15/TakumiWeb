@@ -11,12 +11,6 @@ const LIFETIME: Record<SessionKind, number> = { web: 30 * DAY, launcher: 90 * DA
 /** Sessions are extended on use once less than this much of their lifetime remains. */
 const RENEW_BELOW = 0.5;
 
-export const SESSION_COOKIE = 'takumi_session';
-
-export function cookieOptions(expires: Date) {
-  return { path: '/', httpOnly: true, sameSite: 'lax' as const, expires };
-}
-
 /** Public view of a user, safe to send to the browser or the launcher. */
 export type PublicUser = Pick<User, 'id' | 'username' | 'email' | 'role'>;
 

@@ -57,7 +57,11 @@
     </label>
     <label class="check small">
       <input type="checkbox" name="terms" required />
-      <span>{m.terms}</span>
+      <!-- In a new tab, so reading them does not lose the form. -->
+      <span>
+        {m.terms.accept} <a href={i18n.path('/condiciones')} target="_blank">{m.terms.terms}</a>
+        {m.terms.and} <a href={i18n.path('/privacidad')} target="_blank">{m.terms.privacy}</a>.
+      </span>
     </label>
     <button class="primary wide" disabled={busy}>{busy ? m.submitting : m.submit}</button>
   </form>

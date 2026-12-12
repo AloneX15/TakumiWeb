@@ -28,6 +28,7 @@ export const INDEXABLE_ROUTES: ReadonlySet<string> = new Set([
   '/noticias/[slug]',
   '/registro',
   '/login',
+  '/[legal=legal]',
 ]);
 
 /** Search results cut descriptions at about 160 characters: cut at a word instead. */

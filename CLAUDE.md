@@ -27,6 +27,12 @@ Antes de dar por terminado un cambio, comprueba que respeta todas estas reglas:
 - El dominio solo vive en la variable `ORIGIN` (hoy `https://takumilabs.org`, en el futuro `https://takumimc.com`).
   Nunca escribas el dominio ni URL absolutas del sitio en el código. Usa `event.url.origin` o rutas relativas.
 - Las cookies no llevan `Domain`: valen solo para el host actual.
+- La cookie de sesión solo se lee y se escribe con `src/lib/server/session-cookie.ts`. Nunca se escribe en respuestas
+  que una caché compartida pueda guardar (`cache-control: public`): una ruta así fuera de `/api` va en `PUBLIC_FILES`
+  (`src/hooks.server.ts`).
+- La web solo usa cookies necesarias, y el aviso solo informa. Una cookie nueva se añade a la política de cookies
+  (`src/lib/server/legal/{es,en}/cookies.md`). Una que no sea necesaria (analítica, publicidad…) exige pedir
+  consentimiento antes de guardarla. Si cambian los datos que se guardan, actualiza también `privacidad.md`.
 - Solo puede haber referencias literales al dominio en la documentación y en `.env.example`.
 
 ### Base de datos y migraciones

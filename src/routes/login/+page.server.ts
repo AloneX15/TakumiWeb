@@ -1,7 +1,8 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { SESSION_COOKIE, checkCredentials, cookieOptions, createSession, deleteSession } from '$lib/server/auth';
+import { checkCredentials, createSession, deleteSession } from '$lib/server/auth';
 import { clientKey, safeNext } from '$lib/server/guards';
 import { RATE_LIMIT_MESSAGE, takeLoginAttempt } from '$lib/server/rate-limit';
+import { readSessionCookie, writeSessionCookie } from '$lib/server/session-cookie';
 import { createChallenge } from '$lib/server/two-factor';
 import { CHALLENGE_COOKIE, challengeCookieOptions } from '$lib/server/two-factor/cookie';
 import { localizePath } from '$lib/i18n/core';
@@ -35,7 +36,7 @@ export const actions: Actions = {
     }
 
     // The new cookie replaces any previous one: close that session instead of leaving it orphaned.
-    const previous = event.cookies.get(SESSION_COOKIE);
+    const previous = readSessionCookie(event);
     if (previous) await deleteSession(previous);
 
     const { token, expiresAt } = await createSession(
@@ -43,7 +44,7 @@ export const actions: Actions = {
       'web',
       event.request.headers.get('user-agent'),
     );
-    event.cookies.set(SESSION_COOKIE, token, cookieOptions(expiresAt));
+    writeSessionCookie(event, token, expiresAt);
     redirect(303, safeNext(event.url.searchParams.get('next'), localizePath('/', event.locals.locale)));
   },
 };

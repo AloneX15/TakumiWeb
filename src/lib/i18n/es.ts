@@ -32,6 +32,17 @@ export const es = {
     /** The English notice under the Spanish one; the English pages show only theirs. */
     showEnglishNotice: true,
     publisher: 'Takumi Launcher lo publica TakumiStudios, responsable del launcher y de esta web. Contacto:',
+    legalLabel: 'Información legal',
+    legal: { condiciones: 'Condiciones de uso', privacidad: 'Privacidad', cookies: 'Cookies' },
+  },
+  cookieNotice: {
+    label: 'Aviso de cookies',
+    text: 'Solo usamos cookies propias y necesarias para que la web funcione, como la que mantiene tu sesión abierta. Sin publicidad ni rastreo.',
+    more: 'Más información',
+    accept: 'Entendido',
+  },
+  legal: {
+    updatedOn: 'Última actualización:',
   },
   labels: {
     category: { news: 'Noticia', update: 'Actualización', blog: 'Blog' },
@@ -224,7 +235,8 @@ export const es = {
     email: 'Correo electrónico',
     password: 'Contraseña',
     confirm: 'Repite la contraseña',
-    terms: 'Acepto las condiciones de uso y la política de privacidad.',
+    /** One sentence, with a link to each page. */
+    terms: { accept: 'Acepto las', terms: 'condiciones de uso', and: 'y la', privacy: 'política de privacidad' },
     submitting: 'Creando cuenta…',
     submit: 'Crear cuenta',
     haveAccount: '¿Ya tienes cuenta?',
