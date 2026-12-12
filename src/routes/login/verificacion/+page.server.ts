@@ -1,10 +1,11 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
-import { SESSION_COOKIE, cookieOptions, createSession, deleteSession } from '$lib/server/auth';
+import { createSession, deleteSession } from '$lib/server/auth';
 import { db } from '$lib/server/db';
 import { users } from '$lib/server/db/schema';
 import { safeNext } from '$lib/server/guards';
 import { RATE_LIMIT_MESSAGE, twoFactorLimiter } from '$lib/server/rate-limit';
+import { readSessionCookie, writeSessionCookie } from '$lib/server/session-cookie';
 import { challengeUser, deleteChallenge, failChallenge, verifySecondFactor } from '$lib/server/two-factor';
 import { CHALLENGE_COOKIE, challengeCookiePath } from '$lib/server/two-factor/cookie';
 import { localizePath } from '$lib/i18n/core';
@@ -43,10 +44,10 @@ export const actions: Actions = {
       .where(eq(users.id, userId));
     if (!user || user.bannedAt || user.deletionRequestedAt) return fail(403, { error: EXPIRED, expired: true });
 
-    const previous = event.cookies.get(SESSION_COOKIE);
+    const previous = readSessionCookie(event);
     if (previous) await deleteSession(previous);
     const { token: session, expiresAt } = await createSession(userId, 'web', event.request.headers.get('user-agent'));
-    event.cookies.set(SESSION_COOKIE, session, cookieOptions(expiresAt));
+    writeSessionCookie(event, session, expiresAt);
     // After using a recovery code, show how many are left.
     redirect(
       303,

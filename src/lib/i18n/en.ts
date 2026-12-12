@@ -27,6 +27,17 @@ export const en: Messages = {
     disclaimer: 'NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.',
     showEnglishNotice: false,
     publisher: 'Takumi Launcher is published by TakumiStudios, which is responsible for the launcher and this website. Contact:',
+    legalLabel: 'Legal information',
+    legal: { condiciones: 'Terms of use', privacidad: 'Privacy', cookies: 'Cookies' },
+  },
+  cookieNotice: {
+    label: 'Cookie notice',
+    text: 'We only use our own cookies that the website needs to work, such as the one that keeps you signed in. No ads or tracking.',
+    more: 'Learn more',
+    accept: 'Got it',
+  },
+  legal: {
+    updatedOn: 'Last updated:',
   },
   labels: {
     category: { news: 'News', update: 'Update', blog: 'Blog' },
@@ -215,7 +226,7 @@ export const en: Messages = {
     email: 'E-mail',
     password: 'Password',
     confirm: 'Repeat the password',
-    terms: 'I accept the terms of use and the privacy policy.',
+    terms: { accept: 'I accept the', terms: 'terms of use', and: 'and the', privacy: 'privacy policy' },
     submitting: 'Creating account…',
     submit: 'Create account',
     haveAccount: 'Already have an account?',

@@ -1,9 +1,10 @@
 <script lang="ts">
   import '../app.css';
   import { page } from '$app/state';
+  import CookieNotice from '$lib/components/CookieNotice.svelte';
   import Logo from '$lib/components/Logo.svelte';
   import { LOCALES, LOCALE_NAMES, MESSAGES, i18n, localizePath, stripLocale } from '$lib/i18n';
-  import { CONTACT_EMAIL } from '$lib/legal';
+  import { CONTACT_EMAIL, LEGAL_PAGES } from '$lib/legal';
   import { GITHUB_URL } from '$lib/seo';
 
   let { data, children } = $props();
@@ -125,8 +126,15 @@
       {m.footer.publisher}
       <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>
     </p>
+    <nav class="row" aria-label={m.footer.legalLabel}>
+      {#each LEGAL_PAGES as legal (legal)}
+        <a href={i18n.path(`/${legal}`)}>{m.footer.legal[legal]}</a>
+      {/each}
+    </nav>
   </div>
 </footer>
+
+{#if data.cookieNotice}<CookieNotice />{/if}
 
 <style>
   header {
@@ -287,6 +295,15 @@
 
   .legal p {
     margin: 0 0 4px;
+  }
+
+  .legal nav {
+    gap: 6px 18px;
+    margin-top: 10px;
+  }
+
+  .legal nav a {
+    color: var(--muted);
   }
 
   .disclaimer {

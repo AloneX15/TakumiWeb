@@ -1,10 +1,11 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { and, desc, eq, ne } from 'drizzle-orm';
 import { requestAccountDeletion, soleOwnedInstances } from '$lib/server/account-deletion';
-import { SESSION_COOKIE, deleteSessionById, hashPassword, verifyPassword } from '$lib/server/auth';
+import { deleteSessionById, hashPassword, verifyPassword } from '$lib/server/auth';
 import { db } from '$lib/server/db';
 import { sessions, users } from '$lib/server/db/schema';
 import { requireUser } from '$lib/server/guards';
+import { clearSessionCookie } from '$lib/server/session-cookie';
 import { getSkin, linkedAccounts, unlinkMinecraftAccount } from '$lib/server/skins';
 import { findConflict } from '$lib/server/users';
 import { checkEmail, checkPassword, normalizeEmail } from '$lib/validation';
@@ -98,7 +99,7 @@ export const actions: Actions = {
     }
     const result = await requestAccountDeletion(user);
     if (!result.ok) return fail(400, { action: 'delete', error: result.error });
-    event.cookies.delete(SESSION_COOKIE, { path: '/' });
+    clearSessionCookie(event);
     redirect(303, `${localizePath('/cuenta/eliminada', event.locals.locale)}?hasta=${encodeURIComponent(result.deadline.toISOString())}`);
   },
 

@@ -1,7 +1,8 @@
 import { error, type Handle, type RequestEvent, type ServerInit } from '@sveltejs/kit';
-import { SESSION_COOKIE, cookieOptions, publicUser, validateSession } from '$lib/server/auth';
+import { publicUser, validateSession } from '$lib/server/auth';
 import { bootstrap } from '$lib/server/bootstrap';
 import { closeDatabase } from '$lib/server/db';
+import { clearSessionCookie, readSessionCookie, writeSessionCookie } from '$lib/server/session-cookie';
 import { localeFromPath } from '$lib/i18n/core';
 import { INDEXABLE_ROUTES } from '$lib/seo';
 
@@ -67,26 +68,37 @@ function httpError(status: number, message: string): unknown {
   }
 }
 
+/** Files for search engines and feed readers: the same for everyone, and shared caches may keep them. */
+const PUBLIC_FILES = new Set(['/robots.txt', '/sitemap.xml', '/noticias/rss.xml']);
+
+const YEAR = 365 * 24 * 60 * 60;
+/** Nothing on the website uses these browser features. */
+const PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), payment=(), usb=()';
+
 export const handle: Handle = async ({ event, resolve }) => {
   const rejected = limitBody(event);
   if (rejected) return rejected;
 
-  const token = event.cookies.get(SESSION_COOKIE);
+  const route = event.route.id ?? '';
+  const api = route.startsWith('/api/');
+  const token = readSessionCookie(event);
   event.locals.user = null;
   event.locals.sessionId = null;
   event.locals.twoFactor = false;
   event.locals.locale = localeFromPath(event.url.pathname);
 
   if (token) {
+    // Never write the session cookie on a response a shared cache could store and hand to somebody else.
+    const writable = !api && !PUBLIC_FILES.has(route);
     const result = await validateSession(token, 'web');
     if (result) {
       event.locals.user = publicUser(result.user);
       event.locals.sessionId = result.session.id;
       event.locals.twoFactor = !!result.user.totpEnabledAt;
       // Keep the cookie in step with a renewed session.
-      event.cookies.set(SESSION_COOKIE, token, cookieOptions(result.session.expiresAt));
-    } else {
-      event.cookies.delete(SESSION_COOKIE, { path: '/' });
+      if (writable) writeSessionCookie(event, token, result.session.expiresAt);
+    } else if (writable) {
+      clearSessionCookie(event);
     }
   }
 
@@ -96,8 +108,14 @@ export const handle: Handle = async ({ event, resolve }) => {
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.headers.set('X-Frame-Options', 'DENY');
+  response.headers.set('Permissions-Policy', PERMISSIONS_POLICY);
+  // This host only: the domain may have other sites under it.
+  if (event.url.protocol === 'https:') response.headers.set('Strict-Transport-Security', `max-age=${YEAR}`);
+  // Pages of a signed-in user carry their data.
+  if (event.locals.user && !api && !response.headers.has('cache-control')) {
+    response.headers.set('Cache-Control', 'private, no-cache');
+  }
   // Search engines only index the pages listed in INDEXABLE_ROUTES (robots.txt already keeps them off the API).
-  const route = event.route.id ?? '';
-  if (!INDEXABLE_ROUTES.has(route) && !route.startsWith('/api/')) response.headers.set('X-Robots-Tag', 'noindex');
+  if (!INDEXABLE_ROUTES.has(route) && !api) response.headers.set('X-Robots-Tag', 'noindex');
   return response;
 };

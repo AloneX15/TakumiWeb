@@ -1,15 +1,16 @@
 import { redirect } from '@sveltejs/kit';
-import { SESSION_COOKIE, deleteSession } from '$lib/server/auth';
+import { deleteSession } from '$lib/server/auth';
+import { clearSessionCookie, readSessionCookie } from '$lib/server/session-cookie';
 import { localizePath } from '$lib/i18n/core';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals }) => redirect(303, localizePath('/', locals.locale));
 
 export const actions: Actions = {
-  default: async ({ cookies, locals }) => {
-    const token = cookies.get(SESSION_COOKIE);
+  default: async (event) => {
+    const token = readSessionCookie(event);
     if (token) await deleteSession(token);
-    cookies.delete(SESSION_COOKIE, { path: '/' });
-    redirect(303, localizePath('/', locals.locale));
+    clearSessionCookie(event);
+    redirect(303, localizePath('/', event.locals.locale));
   },
 };

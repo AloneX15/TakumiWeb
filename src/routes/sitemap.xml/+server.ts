@@ -1,6 +1,8 @@
 import { listPostsForSitemap, listPublishedReleases } from '$lib/server/content';
 import { localizePath } from '$lib/i18n/core';
+import { LEGAL_PAGES } from '$lib/legal';
 import { GUIDES, guidePaths } from '$lib/server/guides';
+import { LEGAL_TEXTS } from '$lib/server/legal';
 import { newest, renderSitemap, type SitemapEntry } from '$lib/server/sitemap';
 import type { RequestHandler } from './$types';
 
@@ -18,6 +20,7 @@ export const GET: RequestHandler = async ({ url }) => {
     ...(posts.length ? [{ path: '/noticias', lastModified: lastPost }] : []),
     { path: '/registro' },
     { path: '/login' },
+    ...LEGAL_PAGES.map((page) => ({ path: `/${page}`, lastModified: LEGAL_TEXTS[page].updatedAt })),
   ];
   const entries: SitemapEntry[] = [
     ...pages,

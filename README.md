@@ -229,11 +229,14 @@ src/
       guards.ts              # page/API guards and helpers
       content.ts             # published posts and releases
       guides/                # Minecraft guides: es/ and en/ Markdown
+      legal/                 # terms, privacy and cookie policy: es/ and en/ Markdown
+      session-cookie.ts      # the only place that reads or writes the session cookie
       posts.ts, releases.ts, users.ts, markdown.ts, rate-limit.ts, bootstrap.ts
   routes/
     +page.svelte             # home
     noticias/, descargas/, guias/  # public news, downloads and guides
     registro/, login/, logout/, cuenta/
+    [legal=legal]/           # /condiciones, /privacidad, /cookies
     admin/                   # dashboard, noticias, versiones, usuarios
     api/                     # launcher, news, releases, health
 drizzle/                     # SQL migrations (committed)
@@ -245,7 +248,11 @@ docs/launcher-integration.md # contract with Takumi Launcher
 - Passwords are hashed with Argon2id; unknown users take the same time to reject as wrong passwords.
 - Session tokens are 256-bit random values; only their SHA-256 is stored. Web sessions last 30 days and launcher
   sessions 90 days, both renewed while in use.
-- Cookies are `HttpOnly`, `SameSite=Lax` and `Secure` in production; SvelteKit rejects cross-site form posts.
+- Cookies are `HttpOnly`, `SameSite=Lax` and `Secure` in production; SvelteKit rejects cross-site form posts. The
+  session cookie is `__Host-takumi_session` on https, so no other site under the domain can plant one. It is never
+  written on API responses or on files shared caches may keep (`sitemap.xml`, RSS…).
+- Only necessary cookies are set (session, pending 2FA sign-in, notice already read), so the cookie notice informs and
+  does not ask for consent. `/cookies` lists them.
 - Signing in replaces the browser's previous session instead of leaving it open. Changing the password closes every
   other session. Suspending a user closes all of their sessions, launchers included.
 - `?next=` redirects after sign-in only go to paths on this site (checked as the browser resolves them).
@@ -256,7 +263,8 @@ docs/launcher-integration.md # contract with Takumi Launcher
 - Markdown is sanitized before rendering. Images must be https; external links get `rel="noopener noreferrer"`;
   protocol-relative links are dropped. Cover, download and GitHub URLs must be https (http only for localhost).
 - Responses carry a Content-Security-Policy (scripts only from the site, with a nonce for SvelteKit's own),
-  `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and a strict referrer policy.
+  `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, a strict referrer policy, a Permissions-Policy and, on
+  https, HSTS for this host (one year). Pages of signed-in users are `Cache-Control: private`.
 - The release token is compared in constant time via SHA-256 digests. A published version keeps its installer:
   `POST /api/releases` with a different `download_url` or `sha256` for it answers `409`.
 
