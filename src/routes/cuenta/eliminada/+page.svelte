@@ -1,29 +1,30 @@
 <script lang="ts">
   import AuthCard from '$lib/components/AuthCard.svelte';
   import { DELETION_GRACE_DAYS } from '$lib/account-deletion';
-  import { formatDate } from '$lib/format';
+  import { i18n } from '$lib/i18n';
 
   let { data } = $props();
+  const m = $derived(i18n.m.deleted);
 </script>
 
 <svelte:head>
-  <title>Cuenta eliminada · Takumi Launcher</title>
+  <title>{m.title}</title>
 </svelte:head>
 
-<AuthCard title="Tu cuenta se va a eliminar" subtitle="Se ha cerrado tu sesión en la web y en todos los launchers.">
+<AuthCard title={m.heading} subtitle={m.subtitle}>
   <div class="stack">
     <p>
-      Se borrará definitivamente
-      {#if data.deadline}el <strong>{formatDate(data.deadline)}</strong>{:else}dentro de {DELETION_GRACE_DAYS} días{/if}.
+      {m.erasedOn}
+      {#if data.deadline}<strong>{m.on(i18n.date(data.deadline))}</strong>{:else}{m.inDays(DELETION_GRACE_DAYS)}{/if}.
     </p>
     <p class="muted">
-      ¿Te has equivocado? Hasta esa fecha el soporte técnico puede recuperarla:
+      {m.mistake}
       {#if data.supportEmail}
-        escribe a <a href="mailto:{data.supportEmail}">{data.supportEmail}</a> desde el correo de tu cuenta.
+        {m.writeTo} <a href="mailto:{data.supportEmail}">{data.supportEmail}</a> {m.fromAccountEmail}
       {:else}
-        contacta con el soporte técnico de Takumi desde el correo de tu cuenta.
+        {m.contactSupport}
       {/if}
     </p>
-    <a class="btn" href="/">Volver al inicio</a>
+    <a class="btn" href={i18n.path('/')}>{m.home}</a>
   </div>
 </AuthCard>

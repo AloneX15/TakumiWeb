@@ -10,6 +10,7 @@ export const load: PageServerLoad = async ({ params }) => {
   const html = renderPublicMarkdown(post.body);
   return {
     post: {
+      slug: post.slug,
       title: post.title,
       excerpt: post.excerpt,
       category: post.category,

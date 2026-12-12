@@ -2,18 +2,19 @@
   import { enhance } from '$app/forms';
   import Seo from '$lib/components/Seo.svelte';
   import AuthCard from '$lib/components/AuthCard.svelte';
-  import { USERNAME_RULE } from '$lib/validation';
+  import { i18n } from '$lib/i18n';
 
   let { form } = $props();
   let busy = $state(false);
+  const m = $derived(i18n.m.register);
 </script>
 
 <Seo
-  title="Crear cuenta gratis · Takumi Launcher"
-  description="Crea gratis tu cuenta de Takumi y empieza a usar Takumi Launcher en Windows, macOS o Linux. Solo necesitas un nombre de usuario y un correo."
+  title={m.title}
+  description={m.description}
 />
 
-<AuthCard title="Crear cuenta" subtitle="Con tu cuenta de Takumi inicias sesión en el launcher y en la web.">
+<AuthCard title={m.heading} subtitle={m.subtitle}>
   <form
     method="POST"
     class="stack"
@@ -25,9 +26,9 @@
       };
     }}
   >
-    {#if form?.error}<div class="alert error">{form.error}</div>{/if}
+    {#if form?.error}<div class="alert error">{i18n.server(form.error)}</div>{/if}
     <label class="field">
-      <span>Nombre de usuario (tu nombre en Minecraft)</span>
+      <span>{m.username}</span>
       <input
         name="username"
         value={form?.username ?? ''}
@@ -35,33 +36,32 @@
         minlength="3"
         maxlength="16"
         pattern="[A-Za-z0-9_]+"
-        title={USERNAME_RULE}
+        title={m.usernameRule}
         required
       />
       <small class="muted">
-        {USERNAME_RULE} Si no tienes Minecraft premium, jugarás con este nombre en Takumi Launcher. No se puede cambiar
-        después.
+        {m.usernameRule} {m.usernameHelp}
       </small>
     </label>
     <label class="field">
-      <span>Correo electrónico</span>
+      <span>{m.email}</span>
       <input name="email" type="email" value={form?.email ?? ''} autocomplete="email" required />
     </label>
     <label class="field">
-      <span>Contraseña</span>
+      <span>{m.password}</span>
       <input name="password" type="password" autocomplete="new-password" minlength="8" required />
     </label>
     <label class="field">
-      <span>Repite la contraseña</span>
+      <span>{m.confirm}</span>
       <input name="confirm" type="password" autocomplete="new-password" minlength="8" required />
     </label>
     <label class="check small">
       <input type="checkbox" name="terms" required />
-      <span>Acepto las condiciones de uso y la política de privacidad.</span>
+      <span>{m.terms}</span>
     </label>
-    <button class="primary wide" disabled={busy}>{busy ? 'Creando cuenta…' : 'Crear cuenta'}</button>
+    <button class="primary wide" disabled={busy}>{busy ? m.submitting : m.submit}</button>
   </form>
-  <p class="muted center">¿Ya tienes cuenta? <a href="/login">Inicia sesión</a></p>
+  <p class="muted center">{m.haveAccount} <a href={i18n.path('/login')}>{m.signIn}</a></p>
 </AuthCard>
 
 <style>

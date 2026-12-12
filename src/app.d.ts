@@ -1,3 +1,4 @@
+import type { Locale } from '$lib/i18n/core';
 import type { PublicUser } from '$lib/server/auth';
 
 declare global {
@@ -8,6 +9,8 @@ declare global {
       sessionId: string | null;
       /** Whether the signed-in user has two-factor authentication on (required for editors and admins). */
       twoFactor: boolean;
+      /** Language of the page, from its URL (`/en/…` is English). */
+      locale: Locale;
     }
     interface Error {
       message: string;

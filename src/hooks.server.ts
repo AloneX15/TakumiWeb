@@ -2,6 +2,7 @@ import { error, type Handle, type RequestEvent, type ServerInit } from '@sveltej
 import { SESSION_COOKIE, cookieOptions, publicUser, validateSession } from '$lib/server/auth';
 import { bootstrap } from '$lib/server/bootstrap';
 import { closeDatabase } from '$lib/server/db';
+import { localeFromPath } from '$lib/i18n/core';
 import { INDEXABLE_ROUTES } from '$lib/seo';
 
 export const init: ServerInit = async () => {
@@ -74,6 +75,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   event.locals.user = null;
   event.locals.sessionId = null;
   event.locals.twoFactor = false;
+  event.locals.locale = localeFromPath(event.url.pathname);
 
   if (token) {
     const result = await validateSession(token, 'web');
@@ -88,7 +90,9 @@ export const handle: Handle = async ({ event, resolve }) => {
     }
   }
 
-  const response = await resolve(event);
+  const response = await resolve(event, {
+    transformPageChunk: ({ html }) => html.replace('%lang%', event.locals.locale),
+  });
   response.headers.set('X-Content-Type-Options', 'nosniff');
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.headers.set('X-Frame-Options', 'DENY');

@@ -6,15 +6,16 @@ import { users } from '$lib/server/db/schema';
 import { safeNext } from '$lib/server/guards';
 import { RATE_LIMIT_MESSAGE, twoFactorLimiter } from '$lib/server/rate-limit';
 import { challengeUser, deleteChallenge, failChallenge, verifySecondFactor } from '$lib/server/two-factor';
-import { CHALLENGE_COOKIE } from '$lib/server/two-factor/cookie';
+import { CHALLENGE_COOKIE, challengeCookiePath } from '$lib/server/two-factor/cookie';
+import { localizePath } from '$lib/i18n/core';
 import type { Actions, PageServerLoad } from './$types';
 
 const EXPIRED = 'La verificación ha caducado. Vuelve a escribir tu contraseña.';
 
 /** Second step of the website sign-in: the code from the authenticator app, or a recovery code. */
 export const load: PageServerLoad = async ({ cookies, locals, url }) => {
-  if (locals.user) redirect(303, safeNext(url.searchParams.get('next')));
-  if (!(await challengeUser(cookies.get(CHALLENGE_COOKIE)))) redirect(303, `/login${url.search}`);
+  if (locals.user) redirect(303, safeNext(url.searchParams.get('next'), localizePath('/', locals.locale)));
+  if (!(await challengeUser(cookies.get(CHALLENGE_COOKIE)))) redirect(303, `${localizePath('/login', locals.locale)}${url.search}`);
 };
 
 export const actions: Actions = {
@@ -32,7 +33,8 @@ export const actions: Actions = {
       return fail(400, { error: 'El código no es correcto.' });
     }
     await deleteChallenge(token);
-    event.cookies.delete(CHALLENGE_COOKIE, { path: '/login' });
+    const { locale } = event.locals;
+    event.cookies.delete(CHALLENGE_COOKIE, { path: challengeCookiePath(locale) });
 
     // The account may have been suspended or put up for deletion since the password was checked.
     const [user] = await db
@@ -46,6 +48,11 @@ export const actions: Actions = {
     const { token: session, expiresAt } = await createSession(userId, 'web', event.request.headers.get('user-agent'));
     event.cookies.set(SESSION_COOKIE, session, cookieOptions(expiresAt));
     // After using a recovery code, show how many are left.
-    redirect(303, method === 'recovery' ? '/cuenta/dos-pasos?recuperacion' : safeNext(event.url.searchParams.get('next')));
+    redirect(
+      303,
+      method === 'recovery'
+        ? `${localizePath('/cuenta/dos-pasos', locale)}?recuperacion`
+        : safeNext(event.url.searchParams.get('next'), localizePath('/', locale)),
+    );
   },
 };
