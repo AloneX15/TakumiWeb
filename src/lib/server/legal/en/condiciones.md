@@ -2,9 +2,9 @@ These terms apply to Takumi Launcher, your Takumi account and this website. You 
 
 ## Who we are
 
-Takumi Launcher is published by TakumiStudios. Contact: [{{email}}](mailto:{{email}}).
+Takumi Launcher is published by TakumiStudios, in Spain. Contact: [{{email}}](mailto:{{email}}).
 
-**Takumi Launcher is not an official Minecraft product.** It is not approved by or associated with Mojang or Microsoft. To use Minecraft you must also follow their own terms.
+**Takumi Launcher is not an official Minecraft product.** It is not approved by or associated with Mojang or Microsoft. To use Minecraft you must also follow its [licence agreement](https://www.minecraft.net/en-us/eula).
 
 ## The service
 
@@ -15,6 +15,7 @@ The mods, modpacks and other content you install belong to their authors and hav
 ## Your account
 
 - You must be at least 14 years old, or the minimum age your country requires, or have your parent's or guardian's authorization.
+- If you are a minor, Minecraft's rules also require your parent or guardian to create your Microsoft account and accept its terms for you.
 - Use an e-mail address of your own and keep it up to date: we need it to help you if you lose access.
 - Keep your password safe and do not share the account. We recommend turning on two-step verification.
 - If you think someone has got into your account, change the password and tell us.

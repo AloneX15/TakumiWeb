@@ -2,7 +2,7 @@ This page explains what data this website and Takumi Launcher's online services 
 
 ## Who is responsible
 
-TakumiStudios, which publishes Takumi Launcher and this website. Contact: [{{email}}](mailto:{{email}}).
+TakumiStudios (Spain), which publishes Takumi Launcher and this website. Contact: [{{email}}](mailto:{{email}}).
 
 ## What data we keep
 
@@ -48,7 +48,7 @@ We do not sell your data or use it to build profiles.
 - **The server of a private instance:** it checks your pass when you join and receives your username.
 - **Other players:** your skin and cape are shown to people who play with Takumi Launcher.
 - **Our team:** administrators see your account data to give support, but not your password.
-- **Our hosting provider,** which stores the data on our behalf.
+- **IONOS,** our hosting provider, which stores the data on our behalf in Germany, inside the European Union.
 - **The authorities,** if the law requires it.
 
 When you use the website, your browser may also connect to third parties, which receive your IP address:
