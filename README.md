@@ -43,10 +43,15 @@ The app is stateless apart from the database, so it can run as several instances
 - News section with three categories (news, launcher updates, blog), filters and pagination; each post has its own page
 - Downloads page: latest release, beta channel, full version history with notes, SHA-256 and file size;
   downloads are counted and redirected to the installer on GitHub Releases
-- Minecraft guides (`/guias`), written in Markdown in `src/lib/server/guides/`
+- Minecraft guides (`/guias`), written in Markdown in `src/lib/server/guides/<language>/`, with their own slug in
+  each language
+- Two languages: Spanish at the root and English under `/en` (home, downloads, news, guides, sign-up, sign-in and
+  "Mi cuenta"); a switch in the header and the footer. Texts live in `src/lib/i18n/`; pages announce each other with
+  `hreflang`. News posts are written in Spanish only: their English page points its canonical URL to the Spanish one.
+  The admin panel, private instances and the API stay in Spanish
 - Search engines and link previews: `/robots.txt`, `/sitemap.xml`, `/noticias/rss.xml`, and for each public page a
   description, canonical URL, Open Graph tags and schema.org data (`<Seo>` and `src/lib/seo.ts`). **A new public page
-  has to be added to `INDEXABLE_ROUTES` in `src/lib/seo.ts` and to `src/routes/sitemap.xml`**; any other route is
+  has to be added to `INDEXABLE_ROUTES` in `src/lib/seo.ts` and to `src/routes/sitemap.xml` (in both languages)**; any other route is
   answered with `X-Robots-Tag: noindex`
 - Sign-up, sign-in, sign-out
 - "Mi cuenta": skin and cape, two-step verification (TOTP app and recovery codes), change e-mail and password, list of open sessions (browsers **and launchers**) with the option to
@@ -219,26 +224,34 @@ docker rm -f takumi-pg-bench
 
 ```
 src/
-  hooks.server.ts            # startup, shutdown, body size limit, session cookie → locals, security and robots headers
+  hooks.server.ts            # startup, shutdown, body size limit, session cookie and language → locals, security and
+                             # robots headers
+  hooks.ts                   # reroute: /en/… is served by the same routes
+  params/legal.ts            # which paths are legal pages
   lib/
+    i18n/                    # languages: es.ts, en.ts (UI texts), server-messages.ts (English for server messages)
     seo.ts                   # site name, indexable routes, schema.org data (safe for the browser)
     validation.ts            # shared rules: usernames, e-mails, passwords, slugs, version ordering
     downloads.ts, format.ts  # download links per platform; dates, sizes and labels
-    components/              # Seo, Logo, cards, forms, Markdown editor, skin viewer, home page 3D scene
+    components/              # Seo, Logo, cards, forms, cookie notice, Markdown editor, skin viewer, home page 3D scene
     server/
       db/schema.ts, db/index.ts   # tables; PostgreSQL (or PGlite in development) and the migrator
       auth.ts, guards.ts          # Argon2, web/launcher sessions, roles; page and API guards
+      session-cookie.ts           # the only place that reads or writes the session cookie
+      notice-cookie.ts            # remembers that the cookie notice was read
       two-factor/                 # TOTP, recovery codes, encrypted secrets
       rate-limit.ts               # sign-in, sign-up and two-factor limits (in memory, per process)
       content.ts, cache.ts        # published posts and releases, cached briefly in memory
       posts.ts, releases.ts, users.ts, account-deletion.ts, markdown.ts
-      guides/                     # the guides, in Markdown
+      guides/                     # the guides, in Markdown: es/ and en/
+      legal/                      # terms, privacy and cookie policy, in Markdown: es/ and en/
       instances/                  # private instances: storage, manifests and signing, access, Takumi Gate
       skins.ts, skin-*.ts, game-tokens.ts   # Takumi Skins
       bootstrap.ts                # migrations, first admin (development), periodic jobs
   routes/
     +page.svelte             # home
     noticias/, guias/, descargas/        # public pages
+    [legal=legal]/           # /condiciones, /privacidad, /cookies
     robots.txt/, sitemap.xml/, noticias/rss.xml/
     registro/, login/, logout/, cuenta/  # accounts
     instancias/, i/[token]/  # private instances and invite links
@@ -257,7 +270,11 @@ docs/                        # launcher contract and deployment guide
   AES-256-GCM (`TOTP_ENCRYPTION_KEY`), recovery codes are hashed, and each code works once.
 - Session tokens are 256-bit random values; only their SHA-256 is stored. Web sessions last 30 days and launcher
   sessions 90 days, both renewed while in use.
-- Cookies are `HttpOnly`, `SameSite=Lax` and `Secure` in production; SvelteKit rejects cross-site form posts.
+- Cookies are `HttpOnly`, `SameSite=Lax` and `Secure` in production; SvelteKit rejects cross-site form posts. The
+  session cookie is `__Host-takumi_session` on https, so no other site under the domain can plant one. It is never
+  written on API responses or on files shared caches may keep (`sitemap.xml`, RSS…).
+- Only necessary cookies are set (session, pending 2FA sign-in, notice already read), so the cookie notice informs and
+  does not ask for consent. `/cookies` lists them.
 - Signing in replaces the browser's previous session instead of leaving it open. Changing the password closes every
   other session. Suspending a user closes all of their sessions, launchers included.
 - `?next=` redirects after sign-in only go to paths on this site (checked as the browser resolves them).
@@ -268,7 +285,8 @@ docs/                        # launcher contract and deployment guide
 - Markdown is sanitized before rendering. Images must be https; external links get `rel="noopener noreferrer"`;
   protocol-relative links are dropped. Cover, download and GitHub URLs must be https (http only for localhost).
 - Responses carry a Content-Security-Policy (scripts only from the site, with a nonce for SvelteKit's own),
-  `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and a strict referrer policy.
+  `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, a strict referrer policy, a Permissions-Policy and, on
+  https, HSTS for this host (one year). Pages of signed-in users are `Cache-Control: private`.
 - The release token is compared in constant time via SHA-256 digests. A published version keeps its installer:
   `POST /api/releases` with a different `download_url` or `sha256` for it answers `409`.
 - Private instance manifests are signed with Ed25519 and checked by the launcher; files are only served to members.

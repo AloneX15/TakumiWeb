@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { i18n } from '$lib/i18n';
   import { onMount } from 'svelte';
 
   /** 3D preview of a skin and cape (skinview3d). */
@@ -54,7 +55,7 @@
 </script>
 
 <div class="viewer" style:width="{width}px" style:height="{height}px">
-  <canvas bind:this={canvas} aria-label="Vista previa de la skin"></canvas>
+  <canvas bind:this={canvas} aria-label={i18n.m.skin.viewer}></canvas>
   {#if failed}
     <p class="muted small">No se puede mostrar la vista previa en este navegador.</p>
   {:else if !skin}

@@ -1,10 +1,11 @@
 <script lang="ts">
   import { enhance } from '$app/forms';
-  import { ROLE_LABELS, formatDate } from '$lib/format';
+  import { i18n } from '$lib/i18n';
 
   let { data, form } = $props();
   const user = $derived(data.user!);
   let copied = $state(false);
+  const m = $derived(i18n.m.twoFactor);
 
   const codes = $derived(form && 'recoveryCodes' in form ? (form.recoveryCodes as string[]) : null);
   /** The secret in groups of four, easier to type into an app by hand. */
@@ -13,8 +14,8 @@
   function message(action: string) {
     if (form?.action !== action) return null;
     return 'error' in form && form.error
-      ? { kind: 'error', text: form.error }
-      : { kind: 'success', text: 'success' in form ? form.success : '' };
+      ? { kind: 'error', text: i18n.server(form.error) }
+      : { kind: 'success', text: 'success' in form ? i18n.server(form.success ?? '') : '' };
   }
 
   async function copyCodes() {
@@ -29,118 +30,102 @@
 </script>
 
 <svelte:head>
-  <title>Verificación en dos pasos · Takumi Launcher</title>
+  <title>{m.title}</title>
 </svelte:head>
 
 <div class="container page narrow">
   <div class="page-head">
-    <h1>Verificación en dos pasos</h1>
-    <a class="btn ghost" href="/cuenta">Volver a mi cuenta</a>
+    <h1>{m.heading}</h1>
+    <a class="btn ghost" href={i18n.path('/cuenta')}>{m.back}</a>
   </div>
 
   {#if data.required && !data.status.enabled}
     <div class="alert error">
-      Tu cuenta es de {ROLE_LABELS[user.role].toLowerCase()}: tienes que activar la verificación en dos pasos para usar
-      el panel de administración y las funciones de tu rol.
+      {m.required(i18n.m.labels.role[user.role].toLowerCase())}
     </div>
   {/if}
 
   {#if codes}
     <section class="card codes-card">
-      <h3>Tus códigos de recuperación</h3>
-      <p class="muted small">
-        Guárdalos ahora en un sitio seguro (un gestor de contraseñas, por ejemplo): <strong>no se volverán a mostrar</strong>.
-        Cada código sirve una sola vez para entrar si no tienes el móvil.
-      </p>
+      <h3>{m.codesTitle}</h3>
+      <p class="muted small">{m.codesSave} <strong>{m.codesOnce}</strong>{m.codesUse}</p>
       <ol class="codes">
         {#each codes as code (code)}<li><code>{code}</code></li>{/each}
       </ol>
-      <button type="button" onclick={copyCodes}>{copied ? 'Copiados' : 'Copiar los códigos'}</button>
+      <button type="button" onclick={copyCodes}>{copied ? m.copied : m.copy}</button>
     </section>
   {/if}
 
   {#if data.status.enabled}
     <section class="card">
-      <h3>Activada <span class="badge success">2FA</span></h3>
+      <h3>{m.enabled} <span class="badge success">2FA</span></h3>
       {#if message('enable')}<div class="alert success">{message('enable')?.text}</div>{/if}
-      <p class="muted">
-        Desde el {formatDate(data.status.enabledAt)}. Al iniciar sesión en la web o en el launcher te pediremos el código
-        de tu app de autenticación.
-      </p>
+      <p class="muted">{m.since(i18n.date(data.status.enabledAt))}</p>
       {#if data.usedRecovery}
         <div class="alert error">
-          Has entrado con un código de recuperación. Si has perdido el móvil, desactiva la verificación y vuelve a
-          activarla con el nuevo.
+          {m.usedRecovery}
         </div>
       {/if}
       <p class:warning-text={data.status.remainingCodes <= 3}>
-        Te quedan <strong>{data.status.remainingCodes}</strong> códigos de recuperación sin usar.
+        {m.remaining} <strong>{data.status.remainingCodes}</strong> {m.remainingEnd}
       </p>
     </section>
 
     <div class="grid-2">
       <section class="card">
-        <h3>Códigos de recuperación nuevos</h3>
+        <h3>{m.newCodes}</h3>
         <form method="POST" action="?/regenerate" class="stack" use:enhance>
           {#if message('regenerate')}<div class="alert {message('regenerate')?.kind}">{message('regenerate')?.text}</div>{/if}
-          <p class="muted small">Los códigos anteriores dejarán de funcionar.</p>
+          <p class="muted small">{m.oldCodesStop}</p>
           <label class="field">
-            <span>Código de tu app</span>
+            <span>{m.appCode}</span>
             <input name="code" inputmode="numeric" autocomplete="one-time-code" required />
           </label>
-          <button>Generar códigos nuevos</button>
+          <button>{m.generate}</button>
         </form>
       </section>
 
       <section class="card">
-        <h3>Desactivar</h3>
+        <h3>{m.disable}</h3>
         <form method="POST" action="?/disable" class="stack" use:enhance>
           {#if message('disable')}<div class="alert {message('disable')?.kind}">{message('disable')?.text}</div>{/if}
           {#if data.required}
-            <p class="muted small">Tu rol la exige: si la desactivas, tendrás que volver a activarla para administrar.</p>
+            <p class="muted small">{m.roleNeedsIt}</p>
           {/if}
           <label class="field">
-            <span>Contraseña</span>
+            <span>{m.password}</span>
             <input name="password" type="password" autocomplete="current-password" required />
           </label>
           <label class="field">
-            <span>Código de tu app o de recuperación</span>
+            <span>{m.appOrRecovery}</span>
             <input name="code" autocomplete="one-time-code" required />
           </label>
-          <button class="btn danger">Desactivar la verificación</button>
+          <button class="btn danger">{m.disableButton}</button>
         </form>
       </section>
     </div>
   {:else if data.setup}
     <section class="card">
-      <h3>Activar la verificación en dos pasos</h3>
+      <h3>{m.setupTitle}</h3>
       {#if message('disable')}<div class="alert success">{message('disable')?.text}</div>{/if}
-      <p class="muted">
-        Además de tu contraseña, al iniciar sesión te pediremos un código de 6 dígitos que cambia cada 30 segundos. Así,
-        aunque alguien consiga tu contraseña, no podrá entrar en tu cuenta.
-      </p>
+      <p class="muted">{m.setupIntro}</p>
       <ol class="steps">
+        <li>{m.stepApp}</li>
         <li>
-          Instala una app de autenticación en tu móvil: Google Authenticator, Microsoft Authenticator, Aegis, 2FAS,
-          1Password, Bitwarden… cualquiera vale.
-        </li>
-        <li>
-          En la app, añade una cuenta y escanea este código QR.
-          <div class="qr" aria-label="Código QR para la app de autenticación">
+          {m.stepScan}
+          <div class="qr" aria-label={m.qrLabel}>
             <!-- eslint-disable-next-line svelte/no-at-html-tags -- SVG generated on the server from our own data. -->
             {@html data.setup.qrSvg}
           </div>
-          <p class="muted small">
-            ¿No puedes escanearlo? Elige «Introducir clave» en la app y escribe esta clave (tipo «Basada en el tiempo»):
-          </p>
+          <p class="muted small">{m.manualKey}</p>
           <code class="secret">{groupedSecret}</code>
         </li>
         <li>
-          Escribe el código que muestra la app para confirmar.
+          {m.stepConfirm}
           <form method="POST" action="?/enable" class="stack confirm" use:enhance>
             {#if message('enable')}<div class="alert {message('enable')?.kind}">{message('enable')?.text}</div>{/if}
             <label class="field">
-              <span>Código de 6 dígitos</span>
+              <span>{m.sixDigits}</span>
               <input
                 name="code"
                 inputmode="numeric"
@@ -151,7 +136,7 @@
                 required
               />
             </label>
-            <button class="primary">Activar</button>
+            <button class="primary">{m.enableButton}</button>
           </form>
         </li>
       </ol>

@@ -1,17 +1,20 @@
 <script lang="ts">
   import { page } from '$app/state';
   import Seo from '$lib/components/Seo.svelte';
-  import { CATEGORY_LABELS, formatDate } from '$lib/format';
+  import { i18n, localizePath } from '$lib/i18n';
   import { articleLd, breadcrumbLd } from '$lib/seo';
 
   let { data } = $props();
   const post = $derived(data.post);
-  const path = $derived(page.url.pathname);
+  // Posts are written in Spanish: the Spanish page is the canonical one on every language.
+  const path = $derived(localizePath(`/noticias/${post.slug}`, 'es'));
+  const m = $derived(i18n.m.news);
 </script>
 
 <Seo
   title="{post.title} · Takumi Launcher"
   description={post.description}
+  contentLocale="es"
   type="article"
   image={post.coverUrl}
   publishedAt={post.publishedAt}
@@ -20,6 +23,7 @@
     articleLd(page.url.origin, {
       type: post.category === 'blog' ? 'BlogPosting' : 'NewsArticle',
       path,
+      locale: 'es',
       title: post.title,
       description: post.description,
       image: post.coverUrl,
@@ -27,27 +31,28 @@
       updatedAt: post.updatedAt,
       author: data.author,
     }),
-    breadcrumbLd(page.url.origin, [
-      { name: 'Noticias', path: '/noticias' },
-      { name: post.title, path },
+    breadcrumbLd(page.url.origin, i18n.locale, [
+      { name: i18n.m.nav.news, path: i18n.path('/noticias') },
+      { name: post.title, path: page.url.pathname },
     ]),
   ]}
 />
 
 <article class="container page">
-  <a class="back small" href="/noticias">← Todas las noticias</a>
+  <a class="back small" href={i18n.path('/noticias')}>{m.back}</a>
+  {#if m.onlyInSpanish}<p class="muted small notice">{m.onlyInSpanish}</p>{/if}
   <header>
     <div class="row">
-      <span class="badge accent">{CATEGORY_LABELS[post.category]}</span>
+      <span class="badge accent">{i18n.m.labels.category[post.category]}</span>
       <span class="muted small">
-        <time datetime={post.publishedAt?.toISOString()}>{formatDate(post.publishedAt)}</time>{#if data.author}&nbsp;· por {data.author}{/if}
+        <time datetime={post.publishedAt?.toISOString()}>{i18n.date(post.publishedAt)}</time>{#if data.author}&nbsp;· {m.by(data.author)}{/if}
       </span>
     </div>
-    <h1>{post.title}</h1>
-    {#if post.excerpt}<p class="lead muted">{post.excerpt}</p>{/if}
+    <h1 lang="es">{post.title}</h1>
+    {#if post.excerpt}<p class="lead muted" lang="es">{post.excerpt}</p>{/if}
   </header>
   {#if post.coverUrl}<img class="cover" src={post.coverUrl} alt={post.title} fetchpriority="high" />{/if}
-  <div class="prose">
+  <div class="prose" lang="es">
     {@html post.html}
   </div>
 </article>
@@ -59,6 +64,10 @@
 
   .back {
     color: var(--muted);
+  }
+
+  .notice {
+    margin-top: 12px;
   }
 
   header {

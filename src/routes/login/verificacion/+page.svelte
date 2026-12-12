@@ -2,22 +2,22 @@
   import { enhance } from '$app/forms';
   import { page } from '$app/state';
   import AuthCard from '$lib/components/AuthCard.svelte';
+  import { i18n } from '$lib/i18n';
 
   let { form } = $props();
   let busy = $state(false);
   let recovery = $state(false);
-  const loginHref = $derived(`/login${page.url.search}`);
+  const loginHref = $derived(i18n.path(`/login${page.url.search}`));
+  const m = $derived(i18n.m.verify);
 </script>
 
 <svelte:head>
-  <title>Verificación en dos pasos · Takumi Launcher</title>
+  <title>{m.title}</title>
 </svelte:head>
 
 <AuthCard
-  title="Verificación en dos pasos"
-  subtitle={recovery
-    ? 'Escribe uno de tus códigos de recuperación. Cada uno sirve una sola vez.'
-    : 'Escribe el código de 6 dígitos de tu app de autenticación.'}
+  title={m.heading}
+  subtitle={recovery ? m.recoveryIntro : m.codeIntro}
 >
   <form
     method="POST"
@@ -32,12 +32,12 @@
   >
     {#if form?.error}
       <div class="alert error">
-        {form.error}
-        {#if 'expired' in form && form.expired}<a href={loginHref}>Volver a iniciar sesión</a>{/if}
+        {i18n.server(form.error)}
+        {#if 'expired' in form && form.expired}<a href={loginHref}>{m.backToLogin}</a>{/if}
       </div>
     {/if}
     <label class="field">
-      <span>{recovery ? 'Código de recuperación' : 'Código'}</span>
+      <span>{recovery ? m.recoveryCode : m.code}</span>
       {#if recovery}
         <input name="code" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="xxxxx-xxxxx" required />
       {:else}
@@ -54,16 +54,15 @@
         />
       {/if}
     </label>
-    <button class="primary wide" disabled={busy}>{busy ? 'Comprobando…' : 'Verificar'}</button>
+    <button class="primary wide" disabled={busy}>{busy ? m.checking : m.submit}</button>
   </form>
   <p class="muted center small">
     <button type="button" class="link" onclick={() => (recovery = !recovery)}>
-      {recovery ? 'Usar el código de la app' : '¿No tienes el móvil? Usa un código de recuperación'}
+      {recovery ? m.useApp : m.useRecovery}
     </button>
   </p>
   <p class="muted center small">
-    Si has perdido el móvil y los códigos de recuperación, pide a un administrador que desactive tu verificación en dos
-    pasos.
+    {m.lostAccess}
   </p>
 </AuthCard>
 

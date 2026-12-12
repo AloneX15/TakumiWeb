@@ -2,25 +2,26 @@
   import { page } from '$app/state';
   import GuideCard from '$lib/components/GuideCard.svelte';
   import Seo from '$lib/components/Seo.svelte';
-  import { formatDate } from '$lib/format';
+  import { i18n } from '$lib/i18n';
   import { articleLd, breadcrumbLd } from '$lib/seo';
 
   let { data } = $props();
   const guide = $derived(data.guide);
-  const path = $derived(`/guias/${guide.slug}`);
+  const path = $derived(guide.href);
+  const m = $derived(i18n.m.guides);
 </script>
 
 <Seo
   title="{guide.title} · Takumi"
   description={guide.description}
-  {path}
+  paths={guide.paths}
   type="article"
   publishedAt={guide.publishedAt}
   updatedAt={guide.updatedAt}
   jsonLd={[
-    articleLd(page.url.origin, { type: 'TechArticle', path, ...guide }),
-    breadcrumbLd(page.url.origin, [
-      { name: 'Guías', path: '/guias' },
+    articleLd(page.url.origin, { type: 'TechArticle', path, locale: i18n.locale, ...guide }),
+    breadcrumbLd(page.url.origin, i18n.locale, [
+      { name: i18n.m.nav.guides, path: i18n.path('/guias') },
       { name: guide.title, path },
     ]),
   ]}
@@ -28,24 +29,24 @@
 
 <div class="container page">
   <article>
-    <a class="back small" href="/guias">← Todas las guías</a>
+    <a class="back small" href={i18n.path('/guias')}>{m.back}</a>
     <header>
       <h1>{guide.title}</h1>
       <p class="muted small">
-        Actualizada el <time datetime={guide.updatedAt.toISOString()}>{formatDate(guide.updatedAt)}</time>
+        {m.updatedOn} <time datetime={guide.updatedAt.toISOString()}>{i18n.date(guide.updatedAt)}</time>
       </p>
     </header>
     <div class="prose">
       {@html guide.html}
     </div>
     <div class="card cta">
-      <p><strong>Takumi Launcher</strong> es gratis y funciona en Windows, macOS y Linux.</p>
-      <a class="btn primary" href="/descargas">Descargar Takumi Launcher</a>
+      <p><strong>Takumi Launcher</strong> {m.cta}</p>
+      <a class="btn primary" href={i18n.path('/descargas')}>{m.ctaButton}</a>
     </div>
   </article>
 
   <section>
-    <h2>Más guías</h2>
+    <h2>{m.more}</h2>
     <div class="guides">
       {#each data.others as other (other.slug)}
         <GuideCard guide={other} />

@@ -27,6 +27,12 @@ Antes de dar por terminado un cambio, comprueba que respeta todas estas reglas:
 - El dominio solo vive en la variable `ORIGIN` (hoy `https://takumilabs.org`, en el futuro `https://takumimc.com`).
   Nunca escribas el dominio ni URL absolutas del sitio en el código. Usa `event.url.origin` o rutas relativas.
 - Las cookies no llevan `Domain`: valen solo para el host actual.
+- La cookie de sesión solo se lee y se escribe con `src/lib/server/session-cookie.ts`. Nunca se escribe en respuestas
+  que una caché compartida pueda guardar (`cache-control: public`): una ruta así fuera de `/api` va en `PUBLIC_FILES`
+  (`src/hooks.server.ts`).
+- La web solo usa cookies necesarias, y el aviso solo informa. Una cookie nueva se añade a la política de cookies
+  (`src/lib/server/legal/{es,en}/cookies.md`). Una que no sea necesaria (analítica, publicidad…) exige pedir
+  consentimiento antes de guardarla. Si cambian los datos que se guardan, actualiza también `privacidad.md`.
 - Solo puede haber referencias literales al dominio en la documentación y en `.env.example`.
 
 ### Base de datos y migraciones
@@ -108,6 +114,21 @@ docker build -t takumiweb:test .          # si cambian Dockerfile, dependencias,
 Si el cambio toca el arranque, las migraciones, el apagado, la memoria o `compose.prod.yml`, pruébalo también con
 `deploy/compose.prod.yml` en local, como se explica en `docs/DEPLOY.md` §10.
 
+## Idiomas (i18n)
+- La web pública y la cuenta están en español (raíz) e inglés (`/en/…`). `reroute` (`src/hooks.ts`) sirve `/en/x`
+  con la misma ruta que `/x`; el idioma sale de la URL (`i18n.locale` en componentes, `event.locals.locale` en el
+  servidor). Detalles en `src/lib/i18n/`.
+- Un texto nuevo de la interfaz va en `src/lib/i18n/es.ts` **y** en `en.ts` (el tipo obliga a que coincidan). Nada de
+  textos sueltos en los componentes de las páginas traducidas.
+- Enlaces y redirecciones internas con `i18n.path('/x')` o `localizePath('/x', locale)`, nunca `'/x'` a pelo.
+- El servidor sigue escribiendo sus mensajes en español (los comparte con el launcher). Si una página traducida muestra
+  uno nuevo, añade su inglés en `src/lib/i18n/server-messages.ts` y muéstralo con `i18n.server(...)`.
+- Una página pública nueva necesita sus textos en los dos idiomas y su URL `/en` en `sitemap.xml`. Las guías tienen
+  un slug por idioma. Las noticias solo existen en español: su canónica es la página en español.
+- `/api`, `robots.txt`, `sitemap.xml`, el RSS, las descargas, `/admin` e `/instancias` no existen bajo `/en`
+  (`UNPREFIXED` en `src/lib/i18n/core.ts`). El panel y las instancias siguen solo en español de momento.
+
 ## Convenciones
-- Textos de la interfaz y mensajes al usuario en español. Código, nombres e identificadores en inglés.
+- Textos de la interfaz en `src/lib/i18n/` (español e inglés); los del panel de admin y las instancias, en español.
+  Código, nombres e identificadores en inglés.
 - Mensajes de log del servidor con el prefijo `[takumi]`.

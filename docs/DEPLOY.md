@@ -286,9 +286,11 @@ los launchers antiguos (y para Takumi Gate y el mod de skins, que usan la URL co
 
 **Efectos en cookies y sesiones**
 
-- La cookie de sesión (`takumi_session`) no lleva `Domain`: vale solo para el host que la creó. El navegador no la
+- La cookie de sesión (`__Host-takumi_session`) no lleva `Domain`: vale solo para el host que la creó. El navegador no la
   envía a `takumimc.com`, así que **todos los usuarios de la web tendrán que volver a iniciar sesión** una vez. Es lo
   esperado y no hay forma segura de evitarlo.
+- La web envía HSTS durante un año (solo para el host exacto, sin subdominios): lo que se ponga después en
+  `takumilabs.org` también tendrá que servirse por https.
 - Las sesiones del launcher son tokens `Bearer`, no cookies: siguen valiendo con cualquiera de los dos dominios.
 - Las sesiones web antiguas siguen siendo válidas en la base de datos hasta 30 días, y los navegadores seguirían
   enviando esa cookie a lo que se ponga después en `takumilabs.org`. **Antes de reutilizar `takumilabs.org` para otra

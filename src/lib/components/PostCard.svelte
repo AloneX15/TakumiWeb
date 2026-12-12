@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { CATEGORY_LABELS, formatDate } from '$lib/format';
+  import type { CATEGORY_LABELS } from '$lib/format';
+  import { i18n } from '$lib/i18n';
 
   type Summary = {
     slug: string;
@@ -13,7 +14,7 @@
   let { post }: { post: Summary } = $props();
 </script>
 
-<a class="post card" href="/noticias/{post.slug}">
+<a class="post card" href={i18n.path(`/noticias/${post.slug}`)}>
   {#if post.coverUrl}
     <img class="cover" src={post.coverUrl} alt="" loading="lazy" />
   {:else}
@@ -21,8 +22,8 @@
   {/if}
   <div class="body">
     <div class="row meta">
-      <span class="badge accent">{CATEGORY_LABELS[post.category]}</span>
-      <span class="muted small">{formatDate(post.publishedAt)}</span>
+      <span class="badge accent">{i18n.m.labels.category[post.category]}</span>
+      <span class="muted small">{i18n.date(post.publishedAt)}</span>
     </div>
     <h3>{post.title}</h3>
     {#if post.excerpt}<p class="muted">{post.excerpt}</p>{/if}

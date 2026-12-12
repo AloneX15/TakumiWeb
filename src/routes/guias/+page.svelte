@@ -2,21 +2,23 @@
   import { page } from '$app/state';
   import GuideCard from '$lib/components/GuideCard.svelte';
   import Seo from '$lib/components/Seo.svelte';
+  import { i18n } from '$lib/i18n';
   import { breadcrumbLd } from '$lib/seo';
 
   let { data } = $props();
+  const m = $derived(i18n.m.guides);
 </script>
 
 <Seo
-  title="Guías de Minecraft: mods, modpacks y rendimiento · Takumi"
-  description="Guías de Minecraft Java en español: instalar mods y modpacks, elegir entre Fabric, Forge, NeoForge y Quilt, y mejorar los FPS."
-  jsonLd={[breadcrumbLd(page.url.origin, [{ name: 'Guías', path: '/guias' }])]}
+  title={m.title}
+  description={m.description}
+  jsonLd={[breadcrumbLd(page.url.origin, i18n.locale, [{ name: i18n.m.nav.guides, path: i18n.path('/guias') }])]}
 />
 
 <div class="container page">
   <div class="page-head">
-    <h1>Guías de Minecraft</h1>
-    <p class="muted">Mods, modpacks y rendimiento en Minecraft: Java Edition, explicados paso a paso.</p>
+    <h1>{m.heading}</h1>
+    <p class="muted">{m.intro}</p>
   </div>
   <div class="guides">
     {#each data.guides as guide (guide.slug)}

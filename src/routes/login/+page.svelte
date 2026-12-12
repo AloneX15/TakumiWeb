@@ -3,18 +3,20 @@
   import { page } from '$app/state';
   import Seo from '$lib/components/Seo.svelte';
   import AuthCard from '$lib/components/AuthCard.svelte';
+  import { i18n } from '$lib/i18n';
 
   let { form } = $props();
   let busy = $state(false);
-  const registerHref = $derived(`/registro${page.url.search}`);
+  const registerHref = $derived(i18n.path(`/registro${page.url.search}`));
+  const m = $derived(i18n.m.login);
 </script>
 
 <Seo
-  title="Iniciar sesión · Takumi Launcher"
-  description="Entra en tu cuenta de Takumi para gestionar tu perfil, tu skin y tus instancias privadas. Es la misma cuenta que usas en Takumi Launcher."
+  title={m.title}
+  description={m.description}
 />
 
-<AuthCard title="Iniciar sesión" subtitle="Usa la misma cuenta que en el launcher.">
+<AuthCard title={m.heading} subtitle={m.subtitle}>
   <form
     method="POST"
     class="stack"
@@ -26,18 +28,18 @@
       };
     }}
   >
-    {#if form?.error}<div class="alert error">{form.error}</div>{/if}
+    {#if form?.error}<div class="alert error">{i18n.server(form.error)}</div>{/if}
     <label class="field">
-      <span>Usuario o correo</span>
+      <span>{m.user}</span>
       <input name="login" value={form?.login ?? ''} autocomplete="username" required />
     </label>
     <label class="field">
-      <span>Contraseña</span>
+      <span>{m.password}</span>
       <input name="password" type="password" autocomplete="current-password" required />
     </label>
-    <button class="primary wide" disabled={busy}>{busy ? 'Entrando…' : 'Iniciar sesión'}</button>
+    <button class="primary wide" disabled={busy}>{busy ? m.submitting : m.submit}</button>
   </form>
-  <p class="muted center">¿No tienes cuenta? <a href={registerHref}>Regístrate</a></p>
+  <p class="muted center">{m.noAccount} <a href={registerHref}>{m.register}</a></p>
 </AuthCard>
 
 <style>

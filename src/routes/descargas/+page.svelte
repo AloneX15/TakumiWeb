@@ -3,12 +3,16 @@
   import { page } from '$app/state';
   import Seo from '$lib/components/Seo.svelte';
   import { PLATFORM_NAMES, detectPlatform, kindLabel, shortKind, type Download, type Platform } from '$lib/downloads';
-  import { formatBytes, formatDate } from '$lib/format';
+  import { formatBytes } from '$lib/format';
+  import { i18n } from '$lib/i18n';
   import { breadcrumbLd, softwareLd } from '$lib/seo';
 
   let { data } = $props();
 
   const PLATFORMS: Platform[] = ['windows', 'macos', 'linux'];
+
+  const m = $derived(i18n.m.downloads);
+  const label = (kind: string) => i18n.m.labels.kind[kind] ?? kindLabel(kind);
 
   /** Windows until the browser says otherwise (and when JavaScript is off). */
   let platform = $state<Platform>('windows');
@@ -31,52 +35,45 @@
 </script>
 
 <Seo
-  title="Descargar Takumi Launcher para Windows, macOS y Linux"
-  description="Descarga gratis Takumi Launcher{latest
-    ? ` ${latest.version}`
-    : ''} para Windows (.exe), macOS (Intel y Apple Silicon) y Linux (AppImage y .deb). Instrucciones, SHA-256 e historial de versiones."
+  title={m.title}
+  description={m.description(latest?.version ?? null)}
   jsonLd={[
-    ...(latest ? [softwareLd(page.url.origin, latest)] : []),
-    breadcrumbLd(page.url.origin, [{ name: 'Descargas', path: '/descargas' }]),
+    ...(latest ? [softwareLd(page.url.origin, latest, i18n.locale)] : []),
+    breadcrumbLd(page.url.origin, i18n.locale, [{ name: i18n.m.nav.downloads, path: i18n.path('/descargas') }]),
   ]}
 />
 
 <div class="container page">
   <div class="page-head">
-    <h1>Descargar Takumi Launcher</h1>
-    <p class="muted">
-      Descarga Takumi Launcher para Windows, macOS o Linux. Al abrirlo te pedirá iniciar sesión con tu cuenta de Takumi.
-    </p>
-    <p class="small notice">
-      Takumi Launcher no es un producto oficial de Minecraft. No está aprobado por Mojang ni por Microsoft ni asociado
-      con ellos.
-    </p>
+    <h1>{m.heading}</h1>
+    <p class="muted">{m.intro}</p>
+    <p class="small notice">{m.notice}</p>
   </div>
 
   {#if latest}
     <section class="card latest">
       <div>
-        <span class="badge success">Última versión</span>
-        <h2>Takumi Launcher {latest.version}</h2>
-        <p class="muted small">Publicada el {formatDate(latest.publishedAt)}</p>
+        <span class="badge success">{m.latest}</span>
+        <h2>{m.release(latest.version)}</h2>
+        <p class="muted small">{m.publishedOn(i18n.date(latest.publishedAt))}</p>
       </div>
       <div class="spacer"></div>
       <div class="dl">
         {#if ownFiles.length}
           <a class="btn primary large" href={ownFiles[0].href} data-sveltekit-reload>
-            Descargar para {PLATFORM_NAMES[platform]}
+            {m.downloadFor(PLATFORM_NAMES[platform])}
           </a>
           <span class="muted small">
-            {kindLabel(ownFiles[0].kind)}{#if ownFiles[0].fileSize}{' · '}{formatBytes(ownFiles[0].fileSize)}{/if}
+            {label(ownFiles[0].kind)}{#if ownFiles[0].fileSize}{' · '}{formatBytes(ownFiles[0].fileSize)}{/if}
           </span>
           {#each ownFiles.slice(1) as file (file.kind)}
-            <a class="small" href={file.href} data-sveltekit-reload>o {kindLabel(file.kind)}</a>
+            <a class="small" href={file.href} data-sveltekit-reload>{m.or(label(file.kind))}</a>
           {/each}
         {:else}
-          <p class="muted soon">Todavía no hay versión para {PLATFORM_NAMES[platform]}. Mira abajo los demás sistemas.</p>
+          <p class="muted soon">{m.noBuildFor(PLATFORM_NAMES[platform])}</p>
         {/if}
         {#if latestBeta && betaFile}
-          <a class="small" href={betaFile.href} data-sveltekit-reload>o prueba la beta {latestBeta.version}</a>
+          <a class="small" href={betaFile.href} data-sveltekit-reload>{m.tryBeta(latestBeta.version)}</a>
         {/if}
       </div>
     </section>
@@ -90,7 +87,7 @@
             <ul class="files">
               {#each files as file (file.kind)}
                 <li>
-                  <a class="btn" href={file.href} data-sveltekit-reload>{kindLabel(file.kind)}</a>
+                  <a class="btn" href={file.href} data-sveltekit-reload>{label(file.kind)}</a>
                   <span class="muted small">
                     {#if file.fileSize}{formatBytes(file.fileSize)}{/if}
                     {#if file.fileName}{' · '}{file.fileName}{/if}
@@ -101,58 +98,49 @@
             </ul>
             <div class="muted small howto">
               {#if target === 'windows'}
-                <p>
-                  Ejecuta el instalador. El launcher aún no está firmado digitalmente: si Windows SmartScreen avisa, pulsa
-                  «Más información» → «Ejecutar de todas formas».
-                </p>
+                <p>{m.windows}</p>
               {:else if target === 'macos'}
-                <p>Abre el .dmg y arrastra Takumi Launcher a Aplicaciones.</p>
-                <p>
-                  Aún no está firmado por Apple. La primera vez, haz clic derecho sobre la app → «Abrir» → «Abrir». Si macOS
-                  no lo permite, ve a Ajustes del Sistema → Privacidad y seguridad → «Abrir igualmente».
-                </p>
+                {#each m.macos as line}<p>{line}</p>{/each}
               {:else}
                 <p>
-                  <strong>AppImage</strong> (funciona en casi cualquier distribución): dale permiso de ejecución (clic
-                  derecho → Propiedades → «Permitir ejecutar», o <code>chmod +x</code>) y ábrelo. Si no abre, instala FUSE
-                  2: <code>sudo apt install libfuse2t64</code> (Ubuntu 24.04 o más nuevo) o
-                  <code>sudo apt install libfuse2</code> (22.04).
+                  <strong>AppImage</strong> {m.linux.appimage} <code>chmod +x</code>{m.linux.appimageOpen}
+                  <code>sudo apt install libfuse2t64</code> {m.linux.newUbuntu}
+                  <code>sudo apt install libfuse2</code> {m.linux.oldUbuntu}
                 </p>
                 <p>
-                  <strong>.deb</strong> (solo Ubuntu 22.04, Debian 12, Linux Mint 21 y similares): ábrelo con tu gestor de
-                  software o instálalo con <code>sudo apt install ./archivo.deb</code>. En Ubuntu 24.04 o más nuevo no se
-                  instala: usa el AppImage.
+                  <strong>.deb</strong> {m.linux.deb} <code>sudo apt install {m.linux.debFile}</code>{m.linux.debEnd}
                 </p>
               {/if}
             </div>
           {:else}
-            <p class="muted small">Próximamente.</p>
+            <p class="muted small">{m.soon}</p>
           {/if}
         </section>
       {/each}
     </div>
   {:else}
-    <div class="card empty">Aún no hay ninguna versión publicada. ¡Vuelve pronto!</div>
+    <div class="card empty">{m.empty}</div>
   {/if}
 
   {#if data.releases.length}
-    <h2 class="history-title">Historial de versiones</h2>
+    <h2 class="history-title">{m.history}</h2>
+    {#if m.notesInOtherLanguage}<p class="muted small">{m.notesInOtherLanguage}</p>{/if}
     <div class="history">
       {#each data.releases as release (release.version)}
         {@const own = mainFor(release.downloads, platform) ?? release.downloads[0]}
         <details class="card release" open={release === data.releases[0]}>
           <summary>
             <strong>{release.version}</strong>
-            {#if release.channel === 'beta'}<span class="badge warning">Beta</span>{/if}
-            <span class="muted small">{formatDate(release.publishedAt)}</span>
+            {#if release.channel === 'beta'}<span class="badge warning">{m.beta}</span>{/if}
+            <span class="muted small">{i18n.date(release.publishedAt)}</span>
             <span class="spacer"></span>
-            <a class="btn" href={own.href} data-sveltekit-reload>Descargar</a>
+            <a class="btn" href={own.href} data-sveltekit-reload>{m.download}</a>
           </summary>
           <div class="notes">
             {#if release.notesHtml}
-              <div class="prose">{@html release.notesHtml}</div>
+              <div class="prose" lang="es">{@html release.notesHtml}</div>
             {:else}
-              <p class="muted">Sin notas para esta versión.</p>
+              <p class="muted">{m.noNotes}</p>
             {/if}
             <p class="small files-line">
               {#each release.downloads as file, i (file.kind)}
@@ -161,7 +149,7 @@
               {/each}
             </p>
             {#if release.githubUrl}
-              <p class="small"><a href={release.githubUrl} target="_blank" rel="noopener noreferrer">Ver en GitHub</a></p>
+              <p class="small"><a href={release.githubUrl} target="_blank" rel="noopener noreferrer">{m.onGithub}</a></p>
             {/if}
           </div>
         </details>

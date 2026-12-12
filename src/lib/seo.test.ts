@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { articleLd, breadcrumbLd, escapeXml, htmlToText, jsonLdScript, metaDescription } from './seo';
-import { GUIDES } from './server/guides';
+import { LOCALES, localeFromPath, localizePath } from './i18n/core';
+import { GUIDES, findGuide, guidePaths } from './server/guides';
 import { newest, renderSitemap } from './server/sitemap';
 import { checkSlug } from './validation';
 
@@ -35,7 +36,7 @@ describe('jsonLdScript', () => {
 });
 
 describe('articleLd', () => {
-  const base = { type: 'NewsArticle', path: '/noticias/x', title: 'X', description: 'x' } as const;
+  const base = { type: 'NewsArticle', path: '/noticias/x', locale: 'es', title: 'X', description: 'x' } as const;
 
   it('uses absolute URLs and never a modification before the publication', () => {
     const published = new Date('2026-01-02T00:00:00Z');
@@ -43,15 +44,19 @@ describe('articleLd', () => {
     expect(ld.dateModified).toBe(published.toISOString());
     expect(ld.image).toEqual([`${ORIGIN}/og.png`]);
     expect(ld.mainEntityOfPage).toBe(`${ORIGIN}/noticias/x`);
+    expect(ld.inLanguage).toBe('es');
   });
 });
 
 describe('breadcrumbLd', () => {
-  it('starts at the home page', () => {
-    const ld = breadcrumbLd(ORIGIN, [{ name: 'Guías', path: '/guias' }]);
-    expect(ld.itemListElement).toMatchObject([
+  it('starts at the home page of its language', () => {
+    expect(breadcrumbLd(ORIGIN, 'es', [{ name: 'Guías', path: '/guias' }]).itemListElement).toMatchObject([
       { position: 1, name: 'Inicio', item: `${ORIGIN}/` },
       { position: 2, name: 'Guías', item: `${ORIGIN}/guias` },
+    ]);
+    expect(breadcrumbLd(ORIGIN, 'en', [{ name: 'Guides', path: '/en/guias' }]).itemListElement).toMatchObject([
+      { position: 1, name: 'Home', item: `${ORIGIN}/en` },
+      { position: 2, name: 'Guides', item: `${ORIGIN}/en/guias` },
     ]);
   });
 });
@@ -74,13 +79,29 @@ describe('sitemap', () => {
 });
 
 describe('guides', () => {
-  it('have unique valid slugs, full descriptions and links to guides that exist', () => {
-    const slugs = GUIDES.map((g) => g.slug);
-    expect(new Set(slugs).size).toBe(slugs.length);
-    for (const guide of GUIDES) {
-      expect(checkSlug(guide.slug)).toBeNull();
-      expect(metaDescription(guide.description)).toBe(guide.description);
-      for (const [, slug] of guide.body.matchAll(/\]\(\/guias\/([^)]+)\)/g)) expect(slugs).toContain(slug);
+  it('have unique valid slugs, full descriptions and links to guides that exist, in every language', () => {
+    const all = GUIDES.flatMap((g) => LOCALES.map((locale) => g.text[locale].slug));
+    expect(new Set(all).size).toBe(all.length);
+    for (const locale of LOCALES) {
+      const slugs = GUIDES.map((g) => g.text[locale].slug);
+      const prefix = localizePath('/guias/', locale).replace(/\//g, '\\/');
+      for (const guide of GUIDES) {
+        const text = guide.text[locale];
+        expect(checkSlug(text.slug)).toBeNull();
+        expect(metaDescription(text.description)).toBe(text.description);
+        for (const [, slug] of text.body.matchAll(new RegExp(`\\]\\(${prefix}([^)#]+)\\)`, 'g'))) {
+          expect(slugs).toContain(slug);
+        }
+        // Links inside the site stay in the guide's language.
+        for (const [, path] of text.body.matchAll(/\]\((\/[^)]*)\)/g)) expect(localeFromPath(path)).toBe(locale);
+      }
     }
+  });
+
+  it('send a slug of the other language to the same guide', () => {
+    const [guide] = GUIDES;
+    expect(findGuide(guide.text.es.slug, 'en')).toEqual({ redirect: guidePaths(guide).en });
+    expect(findGuide(guide.text.en.slug, 'en')).toEqual({ guide });
+    expect(findGuide('nope', 'es')).toBeNull();
   });
 });

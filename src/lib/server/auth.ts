@@ -1,6 +1,7 @@
 import { hash, verify } from '@node-rs/argon2';
 import { and, eq, gt, lt, sql } from 'drizzle-orm';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { deletionDeadline } from '$lib/account-deletion';
 import { db } from './db';
 import { sessions, users, type Role, type SessionKind, type User } from './db/schema';
 import { pendingDeletionMessage } from './support';
@@ -9,12 +10,6 @@ const DAY = 24 * 60 * 60 * 1000;
 const LIFETIME: Record<SessionKind, number> = { web: 30 * DAY, launcher: 90 * DAY };
 /** Sessions are extended on use once less than this much of their lifetime remains. */
 const RENEW_BELOW = 0.5;
-
-export const SESSION_COOKIE = 'takumi_session';
-
-export function cookieOptions(expires: Date) {
-  return { path: '/', httpOnly: true, sameSite: 'lax' as const, expires };
-}
 
 /** Public view of a user, safe to send to the browser or the launcher. */
 export type PublicUser = Pick<User, 'id' | 'username' | 'email' | 'role'>;
@@ -106,7 +101,10 @@ export async function findUserByLogin(login: string) {
   return user ?? null;
 }
 
-export type LoginResult = { ok: true; user: User } | { ok: false; status: 401 | 403; message: string };
+/** `deletionDeadline`: set when the account is being deleted, so a page can write the message in its language. */
+export type LoginResult =
+  | { ok: true; user: User }
+  | { ok: false; status: 401 | 403; message: string; deletionDeadline?: Date };
 
 export async function checkCredentials(login: string, password: string): Promise<LoginResult> {
   const user = await findUserByLogin(login);
@@ -114,7 +112,12 @@ export async function checkCredentials(login: string, password: string): Promise
   if (!user || !valid) return { ok: false, status: 401, message: 'Usuario o contraseña incorrectos.' };
   // Only after the password matched, so nobody can probe whether an account is being deleted.
   if (user.deletionRequestedAt) {
-    return { ok: false, status: 403, message: pendingDeletionMessage(user.deletionRequestedAt) };
+    return {
+      ok: false,
+      status: 403,
+      message: pendingDeletionMessage(user.deletionRequestedAt),
+      deletionDeadline: deletionDeadline(user.deletionRequestedAt),
+    };
   }
   if (user.bannedAt) {
     const reason = user.banReason ? ` Motivo: ${user.banReason}` : '';

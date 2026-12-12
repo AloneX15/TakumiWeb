@@ -1,18 +1,29 @@
 <script lang="ts">
   import '../app.css';
   import { page } from '$app/state';
+  import CookieNotice from '$lib/components/CookieNotice.svelte';
   import Logo from '$lib/components/Logo.svelte';
-  import { CONTACT_EMAIL } from '$lib/legal';
+  import { LOCALES, LOCALE_NAMES, MESSAGES, i18n, localizePath, stripLocale } from '$lib/i18n';
+  import { CONTACT_EMAIL, LEGAL_PAGES } from '$lib/legal';
   import { GITHUB_URL } from '$lib/seo';
 
   let { data, children } = $props();
 
-  const NAV = [
-    { href: '/noticias', label: 'Noticias' },
-    { href: '/descargas', label: 'Descargas' },
+  const m = $derived(i18n.m);
+  const NAV = $derived([
+    { href: i18n.path('/noticias'), label: m.nav.news },
+    { href: i18n.path('/descargas'), label: m.nav.downloads },
     // Only in the footer on phones: there is no room for a third link.
-    { href: '/guias', label: 'Guías', wideOnly: true },
-  ];
+    { href: i18n.path('/guias'), label: m.nav.guides, wideOnly: true },
+  ]);
+  /** The same page in the other languages. A full load, so the whole document changes language. */
+  const languages = $derived(
+    LOCALES.filter((locale) => locale !== i18n.locale).map((locale) => ({
+      locale,
+      name: LOCALE_NAMES[locale],
+      href: localizePath(stripLocale(page.url.pathname) + page.url.search, locale),
+    })),
+  );
 
   let menuOpen = $state(false);
   const staff = $derived(data.user && data.user.role !== 'user');
@@ -26,12 +37,13 @@
 <svelte:head>
   <!-- Public pages add their description, canonical URL and previews with <Seo>. -->
   <title>Takumi Launcher</title>
-  <link rel="alternate" type="application/rss+xml" title="Noticias de Takumi Launcher" href="/noticias/rss.xml" />
+  <!-- Posts are written in Spanish, so there is one feed. -->
+  <link rel="alternate" type="application/rss+xml" title={m.meta.rssTitle} href="/noticias/rss.xml" />
 </svelte:head>
 
 <header>
   <div class="container bar">
-    <a class="brand" href="/">
+    <a class="brand" href={i18n.path('/')}>
       <Logo size={34} />
       <span>
         <span class="name">TAKUMI</span>
@@ -40,12 +52,23 @@
     </a>
 
     <nav class="links">
-      {#each NAV as item}
+      {#each NAV as item (item.href)}
         <a href={item.href} class:current={page.url.pathname.startsWith(item.href)} class:hide-xs={item.wideOnly}>{item.label}</a>
       {/each}
     </nav>
 
     <div class="spacer"></div>
+
+    {#each languages as language (language.locale)}
+      <a
+        class="language hide-xs"
+        href={language.href}
+        hreflang={language.locale}
+        lang={language.locale}
+        title={language.name}
+        data-sveltekit-reload>{language.locale.toUpperCase()}</a
+      >
+    {/each}
 
     {#if data.user}
       <div class="user">
@@ -55,18 +78,19 @@
         </button>
         {#if menuOpen}
           <div class="menu card">
-            <a href="/cuenta">Mi cuenta</a>
-            <a href="/instancias">Instancias privadas</a>
-            {#if staff}<a href="/admin">Panel de administración</a>{/if}
-            <form method="POST" action="/logout">
-              <button class="ghost">Cerrar sesión</button>
+            <a href={i18n.path('/cuenta')}>{m.nav.account}</a>
+            <!-- Private instances and the admin panel are in Spanish only for now. -->
+            <a href="/instancias">{m.nav.instances}</a>
+            {#if staff}<a href="/admin">{m.nav.admin}</a>{/if}
+            <form method="POST" action={i18n.path('/logout')}>
+              <button class="ghost">{m.nav.signOut}</button>
             </form>
           </div>
         {/if}
       </div>
     {:else}
-      <a class="btn ghost" href="/login">Iniciar sesión</a>
-      <a class="btn primary hide-xs" href="/registro">Crear cuenta</a>
+      <a class="btn ghost" href={i18n.path('/login')}>{m.nav.signIn}</a>
+      <a class="btn primary hide-xs" href={i18n.path('/registro')}>{m.nav.signUp}</a>
     {/if}
   </div>
 </header>
@@ -79,30 +103,38 @@
   <div class="container foot">
     <div class="row">
       <Logo size={22} />
-      <span class="muted small">© {new Date().getFullYear()} TakumiLabs · Creado por TakumiStudios</span>
+      <span class="muted small">{m.footer.copyright(new Date().getFullYear())}</span>
     </div>
     <div class="spacer"></div>
     <nav class="row small">
-      <a href="/noticias">Noticias</a>
-      <a href="/descargas">Descargas</a>
-      <a href="/guias">Guías</a>
+      <a href={i18n.path('/noticias')}>{m.nav.news}</a>
+      <a href={i18n.path('/descargas')}>{m.nav.downloads}</a>
+      <a href={i18n.path('/guias')}>{m.nav.guides}</a>
       <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
+      {#each languages as language (language.locale)}
+        <a href={language.href} hreflang={language.locale} lang={language.locale} data-sveltekit-reload>{language.name}</a>
+      {/each}
     </nav>
   </div>
   <!-- The notice the Minecraft Usage Guidelines ask for: not official, who is responsible and a contact. -->
   <div class="container legal small">
-    <p class="disclaimer">
-      NO ES UN PRODUCTO OFICIAL DE MINECRAFT. NO ESTÁ APROBADO POR MOJANG NI POR MICROSOFT NI ASOCIADO CON ELLOS.
-    </p>
-    <p class="muted" lang="en">
-      NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
-    </p>
+    <p class="disclaimer">{m.footer.disclaimer}</p>
+    {#if m.footer.showEnglishNotice}
+      <p class="muted" lang="en">{MESSAGES.en.footer.disclaimer}</p>
+    {/if}
     <p class="muted">
-      Takumi Launcher lo publica TakumiStudios, responsable del launcher y de esta web. Contacto:
+      {m.footer.publisher}
       <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>
     </p>
+    <nav class="row" aria-label={m.footer.legalLabel}>
+      {#each LEGAL_PAGES as legal (legal)}
+        <a href={i18n.path(`/${legal}`)}>{m.footer.legal[legal]}</a>
+      {/each}
+    </nav>
   </div>
 </footer>
+
+{#if data.cookieNotice}<CookieNotice />{/if}
 
 <style>
   header {
@@ -162,6 +194,20 @@
   }
 
   .links a:hover {
+    color: var(--text);
+    text-decoration: none;
+    background: var(--surface-2);
+  }
+
+  .language {
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 6px 8px;
+    border-radius: 8px;
+  }
+
+  .language:hover {
     color: var(--text);
     text-decoration: none;
     background: var(--surface-2);
@@ -249,6 +295,15 @@
 
   .legal p {
     margin: 0 0 4px;
+  }
+
+  .legal nav {
+    gap: 6px 18px;
+    margin-top: 10px;
+  }
+
+  .legal nav a {
+    color: var(--muted);
   }
 
   .disclaimer {
