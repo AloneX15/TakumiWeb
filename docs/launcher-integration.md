@@ -70,14 +70,18 @@ marked *Publicada* appear. Category labels: `news` → Noticia, `update` → Act
 
 ### Update notice
 
-On start the launcher calls `GET /api/releases/latest` (stable channel) and compares the version with its own
-(semver; pre-releases such as `1.0.0-beta.1` sort before `1.0.0`). When the website has a newer one, a
-**"Nueva versión X"** box appears in the sidebar; clicking it opens the download for the user's system: the Windows
-installer (`download_url`), the macOS `.dmg` from `assets`, or the downloads page on Linux (where the user picks
-AppImage or `.deb`). Network errors are ignored silently.
+On start, and at most every 30 minutes when its window regains focus, the launcher calls `GET /api/releases/latest`
+(stable channel) and compares the version with its own (semver; pre-releases such as `1.0.0-beta.1` sort before
+`1.0.0`). When the website has a newer one it asks the player to update, downloads the installer from `download_url`
+(Windows) or the `dmg` / `appimage` entry of `assets`, installs it and opens again. The player can leave it for later:
+a **"Nueva versión X"** box stays in the sidebar.
 
-There is no automatic self-update yet (the launcher is not code-signed): the user downloads and runs the new
-installer.
+The installer must match the hash in `takumi-update.json`, a file of the GitHub release signed with the launcher's
+release key. The website only says which version is the latest; it cannot change what gets installed. When that file is
+missing or the launcher was installed from the `.deb`, the window opens the download in the browser instead. Details in
+`docs/UPDATES.md` of the launcher repository.
+
+Launchers 0.1.0 and 0.1.1 only show the sidebar box, which opens the download.
 
 ### Publishing a release (GitHub Actions)
 
@@ -87,7 +91,7 @@ pushed:
 1. Checks that the tag matches the version in `tauri.conf.json` and `Cargo.toml`.
 2. Builds, in parallel: the Windows NSIS installer (`…_x64-setup.exe`), a universal macOS `.dmg` (Intel and Apple
    Silicon) and, on Ubuntu 22.04, a Linux AppImage and `.deb`. None of them is code-signed yet.
-3. After the `release` environment is approved, creates the GitHub release with every file. The **tag message** becomes the release notes (or GitHub
+3. After the `release` environment is approved, signs the installers (`takumi-update.json`) and creates the GitHub release with every file. The **tag message** becomes the release notes (or GitHub
    generates them if the tag has no message). Tags with a `-` (e.g. `v0.3.0-beta.1`) are marked as pre-release.
 4. Calls `POST {TAKUMI_WEB_URL}/api/releases` with the version, notes, the Windows installer (download URL, file
    name, size, SHA-256), the other files in `assets` and the release URL. Tags with a `-` go to the **beta** channel, others to **stable**.
@@ -102,7 +106,7 @@ git push origin v0.2.0
 ```
 
 Within a few minutes the version appears in `/descargas`, in **Admin → Versiones** (origin "GitHub Actions"), and
-launchers on older versions show the update notice.
+launchers on older versions offer to update.
 
 **One-time setup** in the launcher repository → *Settings → Secrets and variables → Actions*:
 
@@ -110,8 +114,9 @@ launchers on older versions show the update notice.
 | --- | --- |
 | `TAKUMI_WEB_URL` | `https://takumilabs.org` |
 | `TAKUMI_RELEASE_TOKEN` | Same value as `RELEASE_API_TOKEN` on the web server |
+| `TAKUMI_UPDATE_KEY` (in the `release` environment) | Private key that signs updates; without it nothing is published |
 
-Without these secrets the GitHub release is still created and the website step is skipped with a warning; the
+Without the first two the GitHub release is still created and the website step is skipped with a warning; the
 release can then be added by hand in **Admin → Versiones → Nueva versión**.
 
 Re-running the workflow for the same tag updates the existing release on the website instead of duplicating it, as
