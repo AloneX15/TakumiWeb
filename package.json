@@ -41,7 +41,7 @@
     "marked": "^18.4.1",
     "pngjs": "7.0.0",
     "postgres": "^4.3.0",
-    "sanitize-html": "^2.18.2",
+    "sanitize-html": "^2.19.0",
     "uqr": "0.1.3"
   }
 }
