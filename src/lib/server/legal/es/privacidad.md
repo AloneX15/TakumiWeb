@@ -9,6 +9,7 @@ TakumiStudios (España), que publica Takumi Launcher y esta web. Contacto: [{{em
 ### Tu cuenta
 
 - Nombre de usuario, correo electrónico y fechas de registro y de último acceso.
+- Si has confirmado tu correo y cuándo. Mientras un enlace de confirmación o de cambio de contraseña está activo, un resumen de ese enlace y el correo al que se envió.
 - Tu contraseña, solo como un resumen (Argon2id) del que no se puede recuperar.
 - Si activas la verificación en dos pasos, su clave secreta cifrada y un resumen de tus códigos de recuperación.
 - Si suspendemos la cuenta, la fecha y el motivo.
@@ -30,7 +31,7 @@ TakumiStudios (España), que publica Takumi Launcher y esta web. Contacto: [{{em
 
 ### Datos técnicos
 
-- Tu dirección IP se usa para frenar los intentos repetidos de inicio de sesión y de registro. La aplicación la mantiene solo en memoria, no en la base de datos.
+- Tu dirección IP se usa para frenar los intentos repetidos de inicio de sesión, de registro y de recuperación de contraseña. La aplicación la mantiene solo en memoria, no en la base de datos.
 - Contamos cuántas veces se descarga cada versión, sin guardar quién la descarga.
 
 No usamos analítica ni publicidad. Las cookies están explicadas en la [política de cookies](/cookies).
@@ -49,6 +50,7 @@ No vendemos tus datos ni los usamos para hacer perfiles.
 - **Otros jugadores:** tu skin y tu capa se muestran a quienes juegan con Takumi Launcher.
 - **Nuestro equipo:** los administradores ven los datos de tu cuenta para dar soporte, pero no tu contraseña.
 - **IONOS,** nuestro proveedor de alojamiento, que guarda los datos por encargo nuestro en Alemania, dentro de la Unión Europea.
+- **Resend,** el servicio de Estados Unidos que envía por encargo nuestro los correos de tu cuenta (confirmar tu dirección y cambiar la contraseña). Recibe tu correo, tu nombre de usuario y el contenido del mensaje. No enviamos publicidad.
 - **Las autoridades,** si la ley nos obliga.
 
 Al usar la web, tu navegador también puede conectarse con terceros, que reciben tu dirección IP:
@@ -60,6 +62,7 @@ Al usar la web, tu navegador también puede conectarse con terceros, que reciben
 
 - **Cuenta:** mientras la tengas. Si la eliminas, queda bloqueada al momento y se borra a los {{days}} días, por si cambias de idea.
 - **Sesiones:** hasta que las cierres o caduquen: 30 días en la web y 90 en el launcher, que se renuevan con el uso.
+- **Enlaces enviados por correo:** los de confirmar la dirección caducan a las 24 horas y los de cambiar la contraseña, en 1 hora. Se borran al usarlos o poco después de caducar.
 - **Skins y capas:** al quitarlas dejan de mostrarse, y la imagen se borra del servidor poco después.
 - **Copias de seguridad:** lo borrado puede seguir unos 14 días en las copias de la base de datos.
 

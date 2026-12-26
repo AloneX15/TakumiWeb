@@ -23,7 +23,9 @@ export const sessionKindEnum = pgEnum('session_kind', ['web', 'launcher']);
 export const loaderEnum = pgEnum('mod_loader', ['vanilla', 'fabric', 'forge', 'neoforge', 'quilt']);
 export const instanceRoleEnum = pgEnum('instance_role', ['owner', 'manager', 'member']);
 export const filePolicyEnum = pgEnum('file_policy', ['enforced', 'default']);
+export const emailTokenPurposeEnum = pgEnum('email_token_purpose', ['verify_email', 'reset_password']);
 
+export type EmailTokenPurpose = (typeof emailTokenPurposeEnum.enumValues)[number];
 export type Role = (typeof roleEnum.enumValues)[number];
 export type PostCategory = (typeof postCategoryEnum.enumValues)[number];
 export type ReleaseChannel = (typeof releaseChannelEnum.enumValues)[number];
@@ -44,6 +46,8 @@ export const users = pgTable(
     username: varchar('username', { length: 16 }).notNull(),
     /** Always stored lower-cased. */
     email: varchar('email', { length: 254 }).notNull(),
+    /** When the user proved the current address is theirs. Null = not proven; it does not limit the account. */
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
     passwordHash: text('password_hash').notNull(),
     role: roleEnum('role').notNull().default('user'),
     bannedAt: timestamp('banned_at', { withTimezone: true }),
@@ -118,6 +122,23 @@ export const loginChallenges = pgTable(
     ...timestamps,
   },
   (t) => [index('login_challenges_user_idx').on(t.userId)],
+);
+
+/** Links sent by e-mail (confirm the address, reset the password). The id is the SHA-256 of the token in the link. */
+export const emailTokens = pgTable(
+  'email_tokens',
+  {
+    id: varchar('id', { length: 64 }).primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    purpose: emailTokenPurposeEnum('purpose').notNull(),
+    /** The address it was sent to: the link stops working if the account changes its e-mail. */
+    email: varchar('email', { length: 254 }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    ...timestamps,
+  },
+  (t) => [index('email_tokens_user_idx').on(t.userId)],
 );
 
 export const posts = pgTable(

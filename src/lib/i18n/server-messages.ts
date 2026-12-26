@@ -14,6 +14,9 @@ const EXACT: Record<string, string> = {
   'Debes aceptar las condiciones de uso.': 'You have to accept the terms of use.',
   'Las contraseñas no coinciden.': 'The passwords do not match.',
   'Ese nombre de usuario o correo ya está registrado.': 'That username or e-mail is already registered.',
+  'No hemos podido crear la cuenta por un fallo nuestro. Vuelve a probar en unos minutos.':
+    'We could not create the account because of a problem on our side. Try again in a few minutes.',
+  'Este enlace no es válido o ha caducado.': 'This link is not valid or has expired.',
   'Ese nombre de usuario ya está en uso.': 'That username is already taken.',
   'Ya existe una cuenta con ese correo.': 'There is already an account with that e-mail.',
   'Nombre de usuario no válido. Entre 3 y 16 caracteres: letras, números o guion bajo.':
@@ -35,6 +38,10 @@ const EXACT: Record<string, string> = {
   'Verificación en dos pasos desactivada.': 'Two-step verification is off.',
   // My account
   'La contraseña actual no es correcta.': 'The current password is not correct.',
+  'Correo enviado. Abre el enlace para confirmarlo.': 'E-mail sent. Open the link to confirm it.',
+  'Tu correo ya está confirmado.': 'Your e-mail is already confirmed.',
+  'No hemos podido enviar el correo. Vuelve a probar en unos minutos.':
+    'We could not send the e-mail. Try again in a few minutes.',
   'Correo actualizado.': 'E-mail updated.',
   'Las contraseñas nuevas no coinciden.': 'The new passwords do not match.',
   'Contraseña cambiada. Se han cerrado tus otras sesiones.': 'Password changed. Your other sessions have been signed out.',

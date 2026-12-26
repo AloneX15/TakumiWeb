@@ -87,6 +87,8 @@ sustituir las `${VARIABLES}` de `compose.yml`, y cada contenedor recibe solo las
 | `MANIFEST_SIGNING_KEY` | Sí | Clave privada Ed25519 (PKCS#8 DER en base64) que firma los manifiestos de las instancias privadas | `openssl genpkey -algorithm ed25519 -outform DER \| base64 -w0` o `node -e "console.log(require('crypto').generateKeyPairSync('ed25519').privateKey.export({type:'pkcs8',format:'der'}).toString('base64'))"` |
 | `TOTP_ENCRYPTION_KEY` | Sí | Clave AES-256 que cifra en la base de datos los secretos de la verificación en dos pasos (2FA) | `openssl rand -base64 32` |
 | `SUPPORT_EMAIL` | No | Correo de soporte que ven los usuarios que borran su cuenta | — |
+| `RESEND_API_KEY` | No | Clave de la API de Resend para los correos de confirmación y de recuperación de contraseña. Vacía = no se envían y la recuperación se oculta | Resend → API Keys, con *Sending access* solo para el dominio del sitio |
+| `EMAIL_FROM` | No | Remitente de esos correos. Su dominio tiene que estar verificado en Resend. Vacío = `Takumi Launcher <no-reply@host de ORIGIN>` | — |
 | `TAKUMIWEB_TAG` | No | Etiqueta de la imagen. Vacío = `latest`. Solo para rollback (§6) | — |
 
 `ADMIN_USERNAME`, `ADMIN_EMAIL` y `ADMIN_PASSWORD` **no se usan en producción** (el `compose.yml` no los pasa): así
@@ -280,7 +282,7 @@ los launchers antiguos (y para Takumi Gate y el mod de skins, que usan la URL co
   ```
 
   Recarga Caddy (`docker exec <contenedor de caddy> caddy reload --config /etc/caddy/Caddyfile`).
-- [ ] En `/srv/apps/takumiweb/.env`: `ORIGIN=https://takumimc.com` (y `SUPPORT_EMAIL` si usa el dominio viejo). Aplica con `docker compose up -d web` (Compose recrea el contenedor al cambiar el entorno).
+- [ ] En `/srv/apps/takumiweb/.env`: `ORIGIN=https://takumimc.com` (y `SUPPORT_EMAIL` y `EMAIL_FROM` si usan el dominio viejo). Antes, verifica el dominio nuevo en Resend: el remitente por defecto sale de `ORIGIN`. Aplica con `docker compose up -d web` (Compose recrea el contenedor al cambiar el entorno).
 - [ ] Variable de GitHub `PUBLIC_URL=https://takumimc.com`.
 - [ ] Campo *Website* del «About» de los repositorios de GitHub (TakumiLauncher y este) → `https://takumimc.com`.
 

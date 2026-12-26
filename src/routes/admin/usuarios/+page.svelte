@@ -55,7 +55,10 @@
         {#each data.users as user (user.id)}
           <tr>
             <td><a href="/admin/usuarios/{user.id}"><strong>{user.username}</strong></a></td>
-            <td class="muted">{user.email}</td>
+            <td class="muted">
+              {user.email}
+              {#if user.emailVerified}<span class="badge success" title="El usuario ha confirmado que este correo es suyo">Confirmado</span>{/if}
+            </td>
             <td>
               <span class="badge" class:accent={user.role !== 'user'}>{ROLE_LABELS[user.role]}</span>
               {#if user.twoFactor}<span class="badge success" title="Verificación en dos pasos activada">2FA</span>{/if}

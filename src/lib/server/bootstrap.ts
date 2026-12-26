@@ -7,6 +7,7 @@ import { db, runMigrations } from './db';
 import { users } from './db/schema';
 import { purgeExpiredTickets } from './instances/gate';
 import { purgeDeletedAccounts } from './account-deletion';
+import { purgeExpiredEmailTokens } from './email/account';
 import { purgeExpiredGameTokens } from './game-tokens';
 import { purgeOrphanTextures } from './skins';
 import { purgeExpiredChallenges } from './two-factor';
@@ -43,6 +44,7 @@ async function purgeExpired() {
   await purgeExpiredTickets();
   await purgeExpiredGameTokens();
   await purgeExpiredChallenges();
+  await purgeExpiredEmailTokens();
   await purgeDeletedAccounts();
   // After the account purge, so the skins of accounts erased just now go in the same run.
   await purgeOrphanTextures();

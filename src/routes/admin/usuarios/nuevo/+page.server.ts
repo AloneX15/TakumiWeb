@@ -21,7 +21,7 @@ export const actions: Actions = {
     const values = { username, email, role };
 
     const result = await createUser({ username, email, password: String(form.get('password') ?? ''), role });
-    if (!result.ok) return fail(400, { values, error: result.error });
+    if (!result.ok) return fail(result.status, { values, error: result.error });
     redirect(303, `/admin/usuarios/${result.id}?creado=1`);
   },
 };

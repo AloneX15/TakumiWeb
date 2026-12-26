@@ -9,6 +9,7 @@ TakumiStudios (Spain), which publishes Takumi Launcher and this website. Contact
 ### Your account
 
 - Username, e-mail address, and the dates you signed up and last signed in.
+- Whether and when you confirmed your e-mail address. While a confirmation or password reset link is active, a hash of that link and the address it was sent to.
 - Your password, only as a hash (Argon2id) it cannot be recovered from.
 - If you turn on two-step verification, its secret key, encrypted, and a hash of your recovery codes.
 - If we suspend the account, the date and the reason.
@@ -30,7 +31,7 @@ TakumiStudios (Spain), which publishes Takumi Launcher and this website. Contact
 
 ### Technical data
 
-- Your IP address is used to slow down repeated sign-in and sign-up attempts. The application only keeps it in memory, not in the database.
+- Your IP address is used to slow down repeated sign-in, sign-up and password reset attempts. The application only keeps it in memory, not in the database.
 - We count how many times each version is downloaded, without storing who downloads it.
 
 We do not use analytics or advertising. Cookies are explained in the [cookie policy](/en/cookies).
@@ -49,6 +50,7 @@ We do not sell your data or use it to build profiles.
 - **Other players:** your skin and cape are shown to people who play with Takumi Launcher.
 - **Our team:** administrators see your account data to give support, but not your password.
 - **IONOS,** our hosting provider, which stores the data on our behalf in Germany, inside the European Union.
+- **Resend,** the service in the United States that sends your account e-mails on our behalf (confirming your address and changing your password). It receives your e-mail address, your username and the content of the message. We do not send advertising.
 - **The authorities,** if the law requires it.
 
 When you use the website, your browser may also connect to third parties, which receive your IP address:
@@ -60,6 +62,7 @@ When you use the website, your browser may also connect to third parties, which 
 
 - **Account:** for as long as you have it. If you delete it, it is locked at once and erased after {{days}} days, in case you change your mind.
 - **Sessions:** until you close them or they expire: 30 days on the website and 90 in the launcher, renewed while in use.
+- **Links sent by e-mail:** the ones that confirm your address expire after 24 hours and the ones that change your password, after 1 hour. They are deleted when used or shortly after they expire.
 - **Skins and capes:** they stop being shown when you remove them, and the image is deleted from the server shortly after.
 - **Backups:** deleted data may remain in database backups for about 14 days.
 

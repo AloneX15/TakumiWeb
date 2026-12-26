@@ -74,7 +74,20 @@
 
   <div class="grid-2">
     <section class="card">
-      <h3>{m.email}</h3>
+      <h3>
+        {m.email}
+        {#if data.profile?.emailVerifiedAt}
+          <span class="badge success">{m.emailVerified}</span>
+        {:else if data.emailEnabled}
+          <span class="badge">{m.emailUnverified}</span>
+        {/if}
+      </h3>
+      {#if data.emailEnabled && !data.profile?.emailVerifiedAt}
+        <form method="POST" action="?/verifyEmail" class="verify" use:enhance>
+          <p class="muted small">{m.verifyEmailText}</p>
+          <button>{m.sendVerification}</button>
+        </form>
+      {/if}
       <form method="POST" action="?/email" class="stack" use:enhance={() => ({ update }) => update({ reset: false })}>
         {#if message('email')}<div class="alert {message('email')?.kind}">{message('email')?.text}</div>{/if}
         <label class="field">
@@ -208,6 +221,14 @@
 </div>
 
 <style>
+  .verify {
+    margin-bottom: 18px;
+  }
+
+  .verify p {
+    margin-bottom: 10px;
+  }
+
   .narrow {
     max-width: 900px;
   }

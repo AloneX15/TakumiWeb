@@ -4,7 +4,10 @@ import { requestAccountDeletion, soleOwnedInstances } from '$lib/server/account-
 import { deleteSessionById, hashPassword, verifyPassword } from '$lib/server/auth';
 import { db } from '$lib/server/db';
 import { sessions, users } from '$lib/server/db/schema';
+import { changeEmail, dropResetLinks, sendVerification, sendVerificationInBackground } from '$lib/server/email/account';
+import { emailEnabled } from '$lib/server/email/send';
 import { requireUser } from '$lib/server/guards';
+import { RATE_LIMIT_MESSAGE } from '$lib/server/rate-limit';
 import { clearSessionCookie } from '$lib/server/session-cookie';
 import { getSkin, linkedAccounts, unlinkMinecraftAccount } from '$lib/server/skins';
 import { findConflict } from '$lib/server/users';
@@ -15,7 +18,7 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = async (event) => {
   const user = requireUser(event);
   const [profile] = await db
-    .select({ createdAt: users.createdAt, lastLoginAt: users.lastLoginAt })
+    .select({ createdAt: users.createdAt, lastLoginAt: users.lastLoginAt, emailVerifiedAt: users.emailVerifiedAt })
     .from(users)
     .where(eq(users.id, user.id));
   const list = await db
@@ -37,6 +40,7 @@ export const load: PageServerLoad = async (event) => {
     sessions: list.map((s) => ({ ...s, current: s.id === event.locals.sessionId })),
     welcome: event.url.searchParams.has('bienvenida'),
     twoFactor: event.locals.twoFactor,
+    emailEnabled: emailEnabled(),
   };
 };
 
@@ -57,8 +61,24 @@ export const actions: Actions = {
     }
     const conflict = await findConflict(user.username, email, user.id);
     if (conflict) return fail(400, { action: 'email', error: conflict });
-    await db.update(users).set({ email }).where(eq(users.id, user.id));
+    if (email !== user.email) {
+      await db.transaction((tx) => changeEmail(tx, user.id, email));
+      sendVerificationInBackground(user.id, event.url.origin, event.locals.locale);
+    }
     return { action: 'email', success: 'Correo actualizado.' };
+  },
+
+  verifyEmail: async (event) => {
+    const user = requireUser(event);
+    const result = await sendVerification(user.id, event.url.origin, event.locals.locale);
+    if (result === 'limited') return fail(429, { action: 'email', error: RATE_LIMIT_MESSAGE });
+    if (result === 'failed') {
+      return fail(502, { action: 'email', error: 'No hemos podido enviar el correo. Vuelve a probar en unos minutos.' });
+    }
+    return {
+      action: 'email',
+      success: result === 'already' ? 'Tu correo ya está confirmado.' : 'Correo enviado. Abre el enlace para confirmarlo.',
+    };
   },
 
   password: async (event) => {
@@ -74,6 +94,7 @@ export const actions: Actions = {
       return fail(400, { action: 'password', error: 'La contraseña actual no es correcta.' });
     }
     await db.update(users).set({ passwordHash: await hashPassword(next) }).where(eq(users.id, user.id));
+    await dropResetLinks(user.id);
     // Sign out everywhere else (launchers included) after a password change.
     if (event.locals.sessionId) {
       await db.delete(sessions).where(and(eq(sessions.userId, user.id), ne(sessions.id, event.locals.sessionId)));
