@@ -1,6 +1,8 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import DownloadCta from '$lib/components/DownloadCta.svelte';
   import Seo from '$lib/components/Seo.svelte';
+  import ShareLinks from '$lib/components/ShareLinks.svelte';
   import { i18n, localizePath } from '$lib/i18n';
   import { articleLd, breadcrumbLd } from '$lib/seo';
 
@@ -55,6 +57,8 @@
   <div class="prose" lang="es">
     {@html post.html}
   </div>
+  <DownloadCta />
+  <ShareLinks url={page.url.origin + path} title={post.title} />
 </article>
 
 <style>

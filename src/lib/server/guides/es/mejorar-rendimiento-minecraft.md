@@ -26,7 +26,7 @@ En [Takumi Launcher](/descargas) no hace falta buscarlos uno a uno: crea una ins
 
 Poca memoria provoca tirones, y demasiada también puede darlos. Como orientación, el juego sin mods va bien con 2 a 4 GB, y un modpack grande puede necesitar 6 a 8 GB.
 
-En **Ajustes → Java y rendimiento**, la opción **Automática** adapta la memoria a tu PC y a los mods de cada instancia. Es la recomendada.
+En **Ajustes → Java y rendimiento**, la opción **Automática** adapta la memoria a tu PC y a los mods de cada instancia. Es la recomendada. Si prefieres ponerla a mano, mira [cuánta RAM asignar a Minecraft](/guias/cuanta-ram-minecraft).
 
 ## 4. Usa la tarjeta gráfica correcta
 

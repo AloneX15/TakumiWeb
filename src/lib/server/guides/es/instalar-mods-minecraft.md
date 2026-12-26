@@ -42,4 +42,6 @@ En **Contenido**, el botón **Buscar actualizaciones** comprueba si hay versione
 3. Desactiva la mitad de los mods y prueba. Si ya funciona, el problema está en la otra mitad: repite hasta dar con él.
 4. Si sospechas de un archivo dañado, usa **Reparar archivos** en los ajustes de la instancia.
 
+Tienes los errores más comunes explicados en [Minecraft se cierra con mods](/guias/minecraft-se-cierra-con-mods).
+
 Haz una copia de tus mundos antes de añadir o quitar mods que cambien la generación del terreno o añadan bloques. Con **Duplicar instancia** tienes una copia completa, mundos incluidos.

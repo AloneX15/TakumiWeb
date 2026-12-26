@@ -26,7 +26,7 @@ In [Takumi Launcher](/en/descargas) you do not have to find them one by one: cre
 
 Too little memory causes stutters, and too much can too. As a guide, the game without mods runs well with 2 to 4 GB, and a big modpack may need 6 to 8 GB.
 
-In **Settings → Java and performance**, the **Automatic** option fits the memory to your PC and to each instance’s mods. It is the recommended one.
+In **Settings → Java and performance**, the **Automatic** option fits the memory to your PC and to each instance’s mods. It is the recommended one. To set it yourself, see [how much RAM to allocate to Minecraft](/en/guias/how-much-ram-minecraft).
 
 ## 4. Use the right graphics card
 

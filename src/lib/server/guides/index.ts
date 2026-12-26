@@ -1,4 +1,10 @@
 import { localizePath, type Locale } from '$lib/i18n/core';
+import crashesEn from './en/fix-minecraft-crashes-with-mods.md?raw';
+import ramEn from './en/how-much-ram-minecraft.md?raw';
+import shadersEn from './en/install-minecraft-shaders.md?raw';
+import crashesEs from './es/minecraft-se-cierra-con-mods.md?raw';
+import ramEs from './es/cuanta-ram-minecraft.md?raw';
+import shadersEs from './es/instalar-shaders-minecraft.md?raw';
 import loadersEn from './en/fabric-vs-forge-vs-neoforge-vs-quilt.md?raw';
 import performanceEn from './en/improve-minecraft-performance.md?raw';
 import modsEn from './en/install-minecraft-mods.md?raw';
@@ -23,11 +29,12 @@ export type GuideText = {
 export type Guide = { publishedAt: Date; updatedAt: Date; text: Record<Locale, GuideText> };
 
 const FIRST = new Date('2026-12-11T12:00:00Z');
+const SECOND = new Date('2026-12-26T12:00:00Z');
 
 export const GUIDES: readonly Guide[] = [
   {
     publishedAt: FIRST,
-    updatedAt: FIRST,
+    updatedAt: SECOND,
     text: {
       es: {
         slug: 'instalar-mods-minecraft',
@@ -87,7 +94,7 @@ export const GUIDES: readonly Guide[] = [
   },
   {
     publishedAt: FIRST,
-    updatedAt: FIRST,
+    updatedAt: SECOND,
     text: {
       es: {
         slug: 'mejorar-rendimiento-minecraft',
@@ -102,6 +109,66 @@ export const GUIDES: readonly Guide[] = [
         description:
           'Get more FPS in Minecraft Java: the heaviest graphics settings, mods such as Sodium and Lithium, recommended RAM and the dedicated graphics card.',
         body: performanceEn,
+      },
+    },
+  },
+  {
+    publishedAt: SECOND,
+    updatedAt: SECOND,
+    text: {
+      es: {
+        slug: 'instalar-shaders-minecraft',
+        title: 'Cómo instalar shaders en Minecraft Java',
+        description:
+          'Instala shaders en Minecraft Java con Iris y Sodium: qué necesitas, shaders para PC modestos y potentes, cómo activarlos y qué hacer si van lentos.',
+        body: shadersEs,
+      },
+      en: {
+        slug: 'install-minecraft-shaders',
+        title: 'How to install shaders in Minecraft Java',
+        description:
+          'Install Minecraft Java shaders with Iris and Sodium: what you need, packs for modest and powerful PCs, how to turn them on and what to do if they lag.',
+        body: shadersEn,
+      },
+    },
+  },
+  {
+    publishedAt: SECOND,
+    updatedAt: SECOND,
+    text: {
+      es: {
+        slug: 'cuanta-ram-minecraft',
+        title: 'Cuánta RAM asignar a Minecraft',
+        description:
+          'Cuánta RAM necesita Minecraft Java sin mods, con mods y con modpacks grandes, cómo asignarla y por qué dar demasiada memoria también causa tirones.',
+        body: ramEs,
+      },
+      en: {
+        slug: 'how-much-ram-minecraft',
+        title: 'How much RAM to allocate to Minecraft',
+        description:
+          'How much RAM Minecraft Java needs without mods, with mods and with large modpacks, how to allocate it and why too much memory can also cause stutter.',
+        body: ramEn,
+      },
+    },
+  },
+  {
+    publishedAt: SECOND,
+    updatedAt: SECOND,
+    text: {
+      es: {
+        slug: 'minecraft-se-cierra-con-mods',
+        title: 'Minecraft se cierra con mods: cómo arreglarlo',
+        description:
+          'Qué hacer si Minecraft se cierra al abrirlo con mods: leer el registro, entender los errores más comunes y encontrar el mod que falla paso a paso.',
+        body: crashesEs,
+      },
+      en: {
+        slug: 'fix-minecraft-crashes-with-mods',
+        title: 'Minecraft crashes with mods: how to fix it',
+        description:
+          'What to do when Minecraft crashes on launch with mods: read the log, understand the most common errors and find the failing mod step by step.',
+        body: crashesEn,
       },
     },
   },

@@ -1,7 +1,9 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import DownloadCta from '$lib/components/DownloadCta.svelte';
   import GuideCard from '$lib/components/GuideCard.svelte';
   import Seo from '$lib/components/Seo.svelte';
+  import ShareLinks from '$lib/components/ShareLinks.svelte';
   import { i18n } from '$lib/i18n';
   import { articleLd, breadcrumbLd } from '$lib/seo';
 
@@ -39,10 +41,8 @@
     <div class="prose">
       {@html guide.html}
     </div>
-    <div class="card cta">
-      <p><strong>Takumi Launcher</strong> {m.cta}</p>
-      <a class="btn primary" href={i18n.path('/descargas')}>{m.ctaButton}</a>
-    </div>
+    <DownloadCta />
+    <ShareLinks url={page.url.origin + path} title={guide.title} />
   </article>
 
   <section>
@@ -71,15 +71,6 @@
 
   header p {
     margin-top: 8px;
-  }
-
-  .cta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-    margin-top: 36px;
   }
 
   section {
