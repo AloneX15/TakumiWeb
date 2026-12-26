@@ -61,6 +61,13 @@ export const en: Messages = {
     comingSoon: 'Coming very soon.',
     accountHint: 'You need a Takumi account to use the launcher.',
     accountHintLink: 'Create yours for free',
+    screenshotsTitle: 'A look inside',
+    screenshots: [
+      { caption: 'All your instances, ready to play.', alt: 'Takumi Launcher instances screen with Fabric and NeoForge games' },
+      { caption: 'Modrinth mods without leaving the launcher.', alt: 'Modrinth mod search inside Takumi Launcher' },
+      { caption: 'Your skin in 3D before you save it.', alt: '3D preview of a skin in Takumi Launcher' },
+    ],
+    screenshotsNote: 'The launcher’s interface with a sample profile.',
     featuresTitle: 'A Minecraft launcher with everything included',
     features: [
       {

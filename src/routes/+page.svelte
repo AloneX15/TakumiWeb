@@ -8,6 +8,7 @@
   import { PLATFORM_NAMES, detectPlatform, type Platform } from '$lib/downloads';
   import { formatBytes } from '$lib/format';
   import { i18n } from '$lib/i18n';
+  import { SCREENSHOTS, SCREENSHOT_SIZE } from '$lib/screenshots';
   import { faqLd, organizationLd, softwareLd, websiteLd } from '$lib/seo';
 
   let { data } = $props();
@@ -134,6 +135,21 @@
 </section>
 
 <section class="container block">
+  <h2 data-reveal>{m.home.screenshotsTitle}</h2>
+  <div class="shots">
+    {#each m.home.screenshots as shot, index}
+      <figure data-reveal>
+        <a href={SCREENSHOTS[i18n.locale][index]} target="_blank" rel="noopener">
+          <img src={SCREENSHOTS[i18n.locale][index]} alt={shot.alt} {...SCREENSHOT_SIZE} loading="lazy" decoding="async" />
+        </a>
+        <figcaption class="muted">{shot.caption}</figcaption>
+      </figure>
+    {/each}
+  </div>
+  <p class="muted small">{m.home.screenshotsNote}</p>
+</section>
+
+<section class="container block">
   <h2 data-reveal>{m.home.featuresTitle}</h2>
   <div class="features">
   {#each m.home.features as feature, index}
@@ -216,6 +232,13 @@
 </div>
 
 <style>
+  .shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-bottom: 14px; }
+  .shots figure { margin: 0; }
+  .shots figure:first-child { grid-column: 1 / -1; }
+  .shots a { display: block; }
+  .shots img { display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+  .shots figcaption { margin-top: 8px; font-size: 14px; }
+  @media (max-width: 640px) { .shots { grid-template-columns: minmax(0, 1fr); } }
   .final { padding: 36px 24px; text-align: center; }
   .final p { margin-top: 8px; }
   .final-actions { justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
