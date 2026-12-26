@@ -55,7 +55,7 @@ export const es = {
     } as Record<string, string>,
   },
   home: {
-    title: 'Takumi Launcher: launcher de Minecraft con mods y modpacks',
+    title: 'Takumi Launcher: launcher de Minecraft gratis con mods',
     badge: 'Launcher de Minecraft',
     heading: 'Juega a Minecraft a tu manera,',
     headingHighlight: 'sin complicaciones.',
@@ -83,6 +83,18 @@ export const es = {
         title: 'Rápido y seguro',
         text: 'Hecho en Rust. Descargas en paralelo verificadas y credenciales guardadas en el sistema.',
       },
+      {
+        title: 'Más FPS con un botón',
+        text: 'Instala Sodium, Lithium y otros mods de rendimiento de una vez, y ajusta la memoria a tu PC y a tus mods.',
+      },
+      {
+        title: 'Tu skin y tu capa',
+        text: 'Súbelas a tu cuenta y las verán los demás jugadores de Takumi en las versiones compatibles.',
+      },
+      {
+        title: 'Eventos con invitación',
+        text: 'Únete con un enlace a la instancia privada de un evento. El launcher mantiene sus mods al día.',
+      },
     ],
     stepsTitle: 'Empieza a jugar en tres pasos',
     steps: [
@@ -94,7 +106,8 @@ export const es = {
     allGuides: 'Ver todas las guías →',
     newsTitle: 'Últimas noticias',
     allNews: 'Ver todas las noticias →',
-    noNews: 'Todavía no hay noticias publicadas.',
+    finalTitle: '¿Listo para jugar?',
+    finalText: 'Descarga Takumi Launcher, crea tu cuenta gratis y monta tu primera instancia con mods.',
     faqTitle: 'Preguntas frecuentes',
     faq: [
       {
@@ -120,6 +133,11 @@ export const es = {
       {
         question: '¿Tengo que instalar Java?',
         answer: 'No. El launcher descarga el Java que necesita cada versión de Minecraft y lo usa solo para esa versión.',
+      },
+      {
+        question: '¿Por qué avisa Windows o macOS al instalarlo?',
+        answer:
+          'Porque el instalador todavía no está firmado digitalmente. Descárgalo solo desde esta web: en Descargas tienes los pasos para abrirlo y el SHA-256 de cada archivo para comprobarlo.',
       },
       {
         question: '¿Es un producto oficial de Minecraft?',
@@ -200,14 +218,21 @@ export const es = {
   guides: {
     title: 'Guías de Minecraft: mods, modpacks y rendimiento · Takumi',
     description:
-      'Guías de Minecraft Java en español: instalar mods y modpacks, elegir entre Fabric, Forge, NeoForge y Quilt, y mejorar los FPS.',
+      'Guías de Minecraft Java en español: instalar mods, modpacks y shaders, asignar RAM, mejorar los FPS y arreglar errores con mods.',
     heading: 'Guías de Minecraft',
-    intro: 'Mods, modpacks y rendimiento en Minecraft: Java Edition, explicados paso a paso.',
+    intro: 'Mods, modpacks, shaders y rendimiento en Minecraft: Java Edition, explicados paso a paso.',
     back: '← Todas las guías',
     updatedOn: 'Actualizada el',
     cta: 'es gratis y funciona en Windows, macOS y Linux.',
     ctaButton: 'Descargar Takumi Launcher',
     more: 'Más guías',
+  },
+  share: {
+    label: 'Compartir:',
+    copy: 'Copiar enlace',
+    copied: 'Enlace copiado.',
+    failed: 'No se ha podido copiar.',
+    on: (site: string) => `Compartir en ${site}`,
   },
   login: {
     title: 'Iniciar sesión · Takumi Launcher',

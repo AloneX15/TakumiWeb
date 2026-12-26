@@ -176,22 +176,20 @@
   </div>
 </section>
 
+{#if data.posts.length}
 <section class="container block">
   <div class="row head" data-reveal>
     <h2>{m.home.newsTitle}</h2>
     <div class="spacer"></div>
     <a href={i18n.path('/noticias')}>{m.home.allNews}</a>
   </div>
-  {#if data.posts.length}
-    <div class="posts">
-      {#each data.posts as post (post.id)}
-        <div data-reveal><PostCard {post} /></div>
-      {/each}
-    </div>
-  {:else}
-    <div class="card empty" data-reveal>{m.home.noNews}</div>
-  {/if}
+  <div class="posts">
+    {#each data.posts as post (post.id)}
+      <div data-reveal><PostCard {post} /></div>
+    {/each}
+  </div>
 </section>
+{/if}
 
 <section class="container block">
   <h2 data-reveal>{m.home.faqTitle}</h2>
@@ -204,9 +202,23 @@
     {/each}
   </div>
 </section>
+
+<section class="container block">
+  <div class="card final" data-reveal>
+    <h2>{m.home.finalTitle}</h2>
+    <p class="muted">{m.home.finalText}</p>
+    <div class="row final-actions">
+      <a class="btn primary large" href={i18n.path('/descargas')}>{m.guides.ctaButton}</a>
+      <a class="btn large" href={i18n.path('/registro')}>{m.nav.signUp}</a>
+    </div>
+  </div>
+</section>
 </div>
 
 <style>
+  .final { padding: 36px 24px; text-align: center; }
+  .final p { margin-top: 8px; }
+  .final-actions { justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
   .home { overflow: clip; }
   .scroll-progress {
     position: fixed;

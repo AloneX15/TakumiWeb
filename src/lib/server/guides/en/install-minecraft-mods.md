@@ -42,4 +42,6 @@ In **Content**, **Check for updates** looks for new versions and **Update all** 
 3. Disable half of the mods and try again. If it works, the problem is in the other half: repeat until you find it.
 4. If you suspect a damaged file, use **Repair files** in the instance settings.
 
+The most common errors are explained in [Minecraft crashes with mods](/en/guias/fix-minecraft-crashes-with-mods).
+
 Back up your worlds before adding or removing mods that change terrain generation or add blocks. **Duplicate instance** gives you a full copy, worlds included.
