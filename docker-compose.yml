@@ -19,6 +19,9 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       RELEASE_API_TOKEN: ${RELEASE_API_TOKEN:-}
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      # Account e-mails (Resend). Without a key nothing is sent and password reset is hidden.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
       # Private instances: manifest signing key, file storage and upload size (mods are large).
       MANIFEST_SIGNING_KEY: ${MANIFEST_SIGNING_KEY:-}
       # Encrypts the two-factor (TOTP) secrets. The image runs in production mode, so it is required.

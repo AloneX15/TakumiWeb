@@ -78,6 +78,13 @@
       "when": 1796593718720,
       "tag": "0010_release_assets",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798292292111,
+      "tag": "0011_email_tokens",
+      "breakpoints": true
     }
   ]
 }

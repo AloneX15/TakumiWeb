@@ -34,6 +34,8 @@ const VALUES: Record<string, string> = {
 const fill = (text: string) => text.replace(/\{\{(\w+)\}\}/g, (match, name: string) => VALUES[name] ?? match);
 
 const FIRST = new Date('2026-12-12T12:00:00Z');
+/** Account e-mails (Resend). */
+const EMAILS = new Date('2026-12-26T12:00:00Z');
 
 export const LEGAL_TEXTS: Record<LegalPage, { updatedAt: Date; text: Record<Locale, LegalText> }> = {
   condiciones: {
@@ -54,7 +56,7 @@ export const LEGAL_TEXTS: Record<LegalPage, { updatedAt: Date; text: Record<Loca
     },
   },
   privacidad: {
-    updatedAt: FIRST,
+    updatedAt: EMAILS,
     text: {
       es: {
         title: 'Política de privacidad',

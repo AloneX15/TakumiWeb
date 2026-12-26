@@ -26,6 +26,7 @@
     {#if user.bannedAt}<span class="badge danger">Suspendido</span>{/if}
     {#if user.deletionRequestedAt}<span class="badge danger">Eliminación pendiente</span>{/if}
     {#if user.twoFactor}<span class="badge success">2FA</span>{/if}
+    {#if user.emailVerified}<span class="badge success">Correo confirmado</span>{/if}
     {#if data.self}<span class="badge">Tú</span>{/if}
   </div>
   <p class="muted small">

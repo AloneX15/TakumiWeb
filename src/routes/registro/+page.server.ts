@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { createSession } from '$lib/server/auth';
+import { sendVerificationInBackground } from '$lib/server/email/account';
 import { clientKey, safeNext } from '$lib/server/guards';
 import { RATE_LIMIT_MESSAGE, registerLimiter } from '$lib/server/rate-limit';
 import { writeSessionCookie } from '$lib/server/session-cookie';
@@ -25,7 +26,10 @@ export const actions: Actions = {
     if (!registerLimiter.take(clientKey(event))) return fail(429, { ...values, error: RATE_LIMIT_MESSAGE });
 
     const result = await createUser({ username, email, password, selfService: true });
-    if (!result.ok) return fail(400, { ...values, error: result.error });
+    if (!result.ok) return fail(result.status, { ...values, error: result.error });
+
+    // Signing up never waits for the e-mail service, nor fails with it: the account page can send the link again.
+    sendVerificationInBackground(result.id, event.url.origin, event.locals.locale);
 
     const { token, expiresAt } = await createSession(result.id, 'web', event.request.headers.get('user-agent'));
     writeSessionCookie(event, token, expiresAt);

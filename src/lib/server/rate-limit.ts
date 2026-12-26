@@ -42,6 +42,12 @@ export const registerLimiter = new RateLimiter(5, 60 * MINUTE);
 /** Second-factor codes per account, on the website and the launcher together (a code has 1 in 10⁶ chance). */
 export const twoFactorLimiter = new RateLimiter(10, 10 * MINUTE);
 
+/** Password reset requests from one address, and for one e-mail (whether or not it has an account). */
+export const resetAddressLimiter = new RateLimiter(5, 60 * MINUTE);
+export const resetEmailLimiter = new RateLimiter(3, 60 * MINUTE);
+/** Verification e-mails per account, so nobody can use one to flood an inbox by changing its address. */
+export const verificationLimiter = new RateLimiter(5, 60 * MINUTE);
+
 /** Counts one sign-in attempt against every login limit; false when any of them is used up. */
 export function takeLoginAttempt(address: string, login: string): boolean {
   const account = login.trim().toLowerCase();

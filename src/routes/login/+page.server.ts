@@ -1,5 +1,6 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { checkCredentials, createSession, deleteSession } from '$lib/server/auth';
+import { emailEnabled } from '$lib/server/email/send';
 import { clientKey, safeNext } from '$lib/server/guards';
 import { RATE_LIMIT_MESSAGE, takeLoginAttempt } from '$lib/server/rate-limit';
 import { readSessionCookie, writeSessionCookie } from '$lib/server/session-cookie';
@@ -11,6 +12,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = ({ locals, url }) => {
   if (locals.user) redirect(303, safeNext(url.searchParams.get('next'), localizePath('/', locals.locale)));
+  return { canReset: emailEnabled(), passwordReset: url.searchParams.has('restablecida') };
 };
 
 export const actions: Actions = {

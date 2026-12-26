@@ -53,7 +53,7 @@ The app is stateless apart from the database, so it can run as several instances
   description, canonical URL, Open Graph tags and schema.org data (`<Seo>` and `src/lib/seo.ts`). **A new public page
   has to be added to `INDEXABLE_ROUTES` in `src/lib/seo.ts` and to `src/routes/sitemap.xml` (in both languages)**; any other route is
   answered with `X-Robots-Tag: noindex`
-- Sign-up, sign-in, sign-out
+- Sign-up, sign-in, sign-out, e-mail confirmation (optional for the user) and password reset by e-mail
 - "Mi cuenta": skin and cape, two-step verification (TOTP app and recovery codes), change e-mail and password, list of open sessions (browsers **and launchers**) with the option to
   close them, and delete the account: it is locked at once (signed out everywhere, launcher and Takumi Gate
   reject it) and erased 15 days later; until then support restores it from the admin panel. Sole owners of a
@@ -129,6 +129,8 @@ configuration (see [docs/launcher-integration.md](docs/launcher-integration.md#5
 | `STORAGE_DIR` | No | Folder for uploaded files (instance files, skins), stored by SHA-256. Must be persistent and backed up (default `./data/storage`) |
 | `TAKUMI_GATE_INDEX_URL`, `TAKUMI_GATE_AUTO_UPDATE` | No | Development only: another Takumi Gate release index, or `false` to stop the hourly Gate updates |
 | `SUPPORT_EMAIL` | No | Support address shown to users who delete their account (they have 15 days to ask for it back) |
+| `RESEND_API_KEY` | No | [Resend](https://resend.com) API key for the account e-mails (confirm the address, reset the password). Empty → no e-mails and password reset is hidden; `pnpm dev` prints them to the console instead |
+| `EMAIL_FROM` | No | Sender of those e-mails, on a domain verified in Resend (default `Takumi Launcher <no-reply@host of ORIGIN>`) |
 | `RELEASE_API_TOKEN` | For CI releases | Shared secret the launcher's GitHub Actions uses to publish releases. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
 | `ADDRESS_HEADER`, `XFF_DEPTH` | Behind a proxy | Real client IP for rate limiting, e.g. `X-Forwarded-For` and `1`. Only safe when the app can be reached **solely** through a proxy that appends the peer address, and `XFF_DEPTH` matches the number of trusted proxies (Caddy alone: 1; Cloudflare + Caddy: 2) |
 | `BODY_SIZE_LIMIT` | For uploads | Largest request body adapter-node accepts, e.g. `600M` for instance files (streamed to `STORAGE_DIR`). Every other request is limited to 8 MB by the app |
@@ -268,6 +270,9 @@ docs/                        # launcher contract and deployment guide
 - Passwords are hashed with Argon2id; unknown users take the same time to reject as wrong passwords.
 - Two-step verification (TOTP) for every account, required for editors and admins. Secrets are encrypted with
   AES-256-GCM (`TOTP_ENCRYPTION_KEY`), recovery codes are hashed, and each code works once.
+- Links sent by e-mail carry a 256-bit token stored only as its SHA-256, work once and stop working if the account's
+  e-mail changes. Resetting the password signs out every session and does not skip two-step verification. The reset page
+  answers the same whether or not the e-mail has an account.
 - Session tokens are 256-bit random values; only their SHA-256 is stored. Web sessions last 30 days and launcher
   sessions 90 days, both renewed while in use.
 - Cookies are `HttpOnly`, `SameSite=Lax` and `Secure` in production; SvelteKit rejects cross-site form posts. The

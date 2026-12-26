@@ -25,6 +25,9 @@ services:
       # Cifra los secretos de la verificación en dos pasos guardados en la base de datos.
       TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?Falta TOTP_ENCRYPTION_KEY en .env (openssl rand -base64 32)}
       SUPPORT_EMAIL: ${SUPPORT_EMAIL:-}
+      # Correos de confirmación y de recuperación de contraseña. Sin clave, la web funciona pero no envía correos.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
       STORAGE_DIR: /app/data/storage
       # Techo de adapter-node para la subida de archivos de instancia, que va por streaming al disco. El resto de
       # peticiones tienen un límite de 8 MB en la propia app (src/hooks.server.ts).

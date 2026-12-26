@@ -4,6 +4,7 @@ import { restoreAccount } from '$lib/server/account-deletion';
 import { deleteSessionById, deleteUserSessions, hashPassword } from '$lib/server/auth';
 import { db } from '$lib/server/db';
 import { posts, sessions, users, type Role } from '$lib/server/db/schema';
+import { changeEmail, dropResetLinks } from '$lib/server/email/account';
 import { requireUser } from '$lib/server/guards';
 import { isTextureKind } from '$lib/server/skin-image';
 import { disableTwoFactor } from '$lib/server/two-factor';
@@ -46,6 +47,7 @@ export const load: PageServerLoad = async (event) => {
       id: user.id,
       username: user.username,
       email: user.email,
+      emailVerified: !!user.emailVerifiedAt,
       role: user.role,
       bannedAt: user.bannedAt,
       banReason: user.banReason,
@@ -86,9 +88,10 @@ export const actions: Actions = {
     if (conflict) return fail(400, { action: 'profile', error: conflict });
     if (role !== user.role && self) return fail(400, { action: 'profile', error: 'No puedes cambiar tu propio rol.' });
     const demotesAdmin = user.role === 'admin' && role !== 'admin';
-    const saved = await guardLastAdmin(user.id, demotesAdmin, (tx) =>
-      tx.update(users).set({ username, email, role }).where(eq(users.id, user.id)),
-    );
+    const saved = await guardLastAdmin(user.id, demotesAdmin, async (tx) => {
+      await tx.update(users).set({ username, role }).where(eq(users.id, user.id));
+      if (email !== user.email) await changeEmail(tx, user.id, email);
+    });
     if (!saved) return fail(400, { action: 'profile', error: LAST_ADMIN });
     return { action: 'profile', success: 'Datos guardados.' };
   },
@@ -100,6 +103,7 @@ export const actions: Actions = {
     const problem = checkPassword(password);
     if (problem) return fail(400, { action: 'password', error: problem });
     await db.update(users).set({ passwordHash: await hashPassword(password) }).where(eq(users.id, user.id));
+    await dropResetLinks(user.id);
     if (form.get('logout') === 'on') await deleteUserSessions(user.id);
     return { action: 'password', success: 'Contraseña cambiada.' };
   },

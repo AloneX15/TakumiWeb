@@ -35,6 +35,7 @@ export const load: PageServerLoad = async (event) => {
         id: users.id,
         username: users.username,
         email: users.email,
+        emailVerified: sql<boolean>`${users.emailVerifiedAt} is not null`,
         role: users.role,
         bannedAt: users.bannedAt,
         deletionRequestedAt: users.deletionRequestedAt,

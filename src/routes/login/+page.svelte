@@ -5,7 +5,7 @@
   import AuthCard from '$lib/components/AuthCard.svelte';
   import { i18n } from '$lib/i18n';
 
-  let { form } = $props();
+  let { data, form } = $props();
   let busy = $state(false);
   const registerHref = $derived(i18n.path(`/registro${page.url.search}`));
   const m = $derived(i18n.m.login);
@@ -28,7 +28,11 @@
       };
     }}
   >
-    {#if form?.error}<div class="alert error">{i18n.server(form.error)}</div>{/if}
+    {#if form?.error}
+      <div class="alert error">{i18n.server(form.error)}</div>
+    {:else if data.passwordReset}
+      <div class="alert success">{m.passwordReset}</div>
+    {/if}
     <label class="field">
       <span>{m.user}</span>
       <input name="login" value={form?.login ?? ''} autocomplete="username" required />
@@ -39,6 +43,7 @@
     </label>
     <button class="primary wide" disabled={busy}>{busy ? m.submitting : m.submit}</button>
   </form>
+  {#if data.canReset}<p class="center"><a href={i18n.path('/recuperar')}>{m.forgot}</a></p>{/if}
   <p class="muted center">{m.noAccount} <a href={registerHref}>{m.register}</a></p>
 </AuthCard>
 
