@@ -4,7 +4,7 @@
   import Seo from '$lib/components/Seo.svelte';
   import ShareLinks from '$lib/components/ShareLinks.svelte';
   import { i18n, localizePath } from '$lib/i18n';
-  import { articleLd, breadcrumbLd } from '$lib/seo';
+  import { NEWS_BYLINE, articleLd, breadcrumbLd } from '$lib/seo';
 
   let { data } = $props();
   const post = $derived(data.post);
@@ -31,7 +31,7 @@
       image: post.coverUrl,
       publishedAt: post.publishedAt,
       updatedAt: post.updatedAt,
-      author: data.author,
+      author: NEWS_BYLINE,
     }),
     breadcrumbLd(page.url.origin, i18n.locale, [
       { name: i18n.m.nav.news, path: i18n.path('/noticias') },
@@ -47,7 +47,7 @@
     <div class="row">
       <span class="badge accent">{i18n.m.labels.category[post.category]}</span>
       <span class="muted small">
-        <time datetime={post.publishedAt?.toISOString()}>{i18n.date(post.publishedAt)}</time>{#if data.author}&nbsp;· {m.by(data.author)}{/if}
+        <time datetime={post.publishedAt?.toISOString()}>{i18n.date(post.publishedAt)}</time>&nbsp;· {m.by(NEWS_BYLINE)}
       </span>
     </div>
     <h1 lang="es">{post.title}</h1>

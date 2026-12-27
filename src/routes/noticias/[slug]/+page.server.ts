@@ -4,9 +4,8 @@ import { getPublishedPost, renderPublicMarkdown } from '$lib/server/content';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params }) => {
-  const row = await getPublishedPost(params.slug);
-  if (!row) error(404, 'No hemos encontrado esta noticia.');
-  const { post, author } = row;
+  const post = await getPublishedPost(params.slug);
+  if (!post) error(404, 'No hemos encontrado esta noticia.');
   const html = renderPublicMarkdown(post.body);
   return {
     post: {
@@ -20,6 +19,5 @@ export const load: PageServerLoad = async ({ params }) => {
       html,
       description: metaDescription(post.excerpt || htmlToText(html) || post.title),
     },
-    author,
   };
 };

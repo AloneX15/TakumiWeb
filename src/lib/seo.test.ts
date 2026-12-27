@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { articleLd, breadcrumbLd, escapeXml, htmlToText, jsonLdScript, metaDescription } from './seo';
+import { NEWS_BYLINE, articleLd, breadcrumbLd, escapeXml, htmlToText, jsonLdScript, metaDescription } from './seo';
 import { LOCALES, localeFromPath, localizePath } from './i18n/core';
 import { GUIDES, findGuide, guidePaths } from './server/guides';
 import { newest, renderSitemap } from './server/sitemap';
@@ -45,6 +45,12 @@ describe('articleLd', () => {
     expect(ld.image).toEqual([`${ORIGIN}/og.png`]);
     expect(ld.mainEntityOfPage).toBe(`${ORIGIN}/noticias/x`);
     expect(ld.inLanguage).toBe('es');
+  });
+
+  it('is signed by a team, never by a person', () => {
+    const date = new Date('2026-01-02T00:00:00Z');
+    const ld = articleLd(ORIGIN, { ...base, publishedAt: date, updatedAt: date, author: NEWS_BYLINE });
+    expect(ld.author).toEqual({ '@type': 'Organization', name: 'TakumiLauncher', url: `${ORIGIN}/` });
   });
 });
 
