@@ -283,6 +283,7 @@ los launchers antiguos (y para Takumi Gate y el mod de skins, que usan la URL co
 
   Recarga Caddy (`docker exec <contenedor de caddy> caddy reload --config /etc/caddy/Caddyfile`).
 - [ ] En `/srv/apps/takumiweb/.env`: `ORIGIN=https://takumimc.com` (y `SUPPORT_EMAIL` y `EMAIL_FROM` si usan el dominio viejo). Antes, verifica el dominio nuevo en Resend: el remitente por defecto sale de `ORIGIN`. Aplica con `docker compose up -d web` (Compose recrea el contenedor al cambiar el entorno).
+- [ ] Crea `contacto@takumimc.com` (Cloudflare → Email Routing) antes de cambiar `ORIGIN`: la web muestra `contacto@<host de ORIGIN>` en el pie y en los textos legales. Mantén también la dirección del dominio viejo.
 - [ ] Variable de GitHub `PUBLIC_URL=https://takumimc.com`.
 - [ ] Campo *Website* del «About» de los repositorios de GitHub (TakumiLauncher y este) → `https://takumimc.com`.
 

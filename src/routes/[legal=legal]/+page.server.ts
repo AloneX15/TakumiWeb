@@ -1,15 +1,15 @@
 import { redirect } from '@sveltejs/kit';
 import { localizePath } from '$lib/i18n/core';
 import { renderPublicMarkdown } from '$lib/server/content';
-import { LEGAL_TEXTS } from '$lib/server/legal';
+import { LEGAL_TEXTS, withContact } from '$lib/server/legal';
 import { rememberNotice } from '$lib/server/notice-cookie';
 import { safeNext } from '$lib/server/redirect';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = ({ params, locals }) => {
+export const load: PageServerLoad = ({ params, locals, url }) => {
   const { updatedAt, text } = LEGAL_TEXTS[params.legal];
   const { title, description, body } = text[locals.locale];
-  return { title, description, updatedAt, html: renderPublicMarkdown(body) };
+  return { title, description, updatedAt, html: renderPublicMarkdown(withContact(body, url.hostname)) };
 };
 
 export const actions: Actions = {

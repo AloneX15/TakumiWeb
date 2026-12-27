@@ -1,6 +1,6 @@
 import { DELETION_GRACE_DAYS } from '$lib/account-deletion';
 import type { Locale } from '$lib/i18n/core';
-import { CONTACT_EMAIL, type LegalPage } from '$lib/legal';
+import { contactEmail, type LegalPage } from '$lib/legal';
 import { NOTICE_COOKIE } from '../notice-cookie';
 import { SECURE_SESSION_COOKIE } from '../session-cookie';
 import { CHALLENGE_COOKIE } from '../two-factor/cookie';
@@ -18,12 +18,11 @@ export type LegalText = {
   title: string;
   /** Meta description: at most 160 characters. */
   description: string;
-  /** Markdown, with the values the code owns already filled in. */
+  /** Markdown, with the values the code owns already filled in, except the contact address: see `withContact`. */
   body: string;
 };
 
 const VALUES: Record<string, string> = {
-  email: CONTACT_EMAIL,
   days: String(DELETION_GRACE_DAYS),
   session: SECURE_SESSION_COOKIE,
   challenge: CHALLENGE_COOKIE,
@@ -33,13 +32,15 @@ const VALUES: Record<string, string> = {
 /** Replaces `{{name}}`. An unknown name is left as it is; a test looks for them. */
 const fill = (text: string) => text.replace(/\{\{(\w+)\}\}/g, (match, name: string) => VALUES[name] ?? match);
 
-const FIRST = new Date('2026-12-12T12:00:00Z');
-/** Account e-mails (Resend). */
-const EMAILS = new Date('2026-12-26T12:00:00Z');
+/** Fills in `{{email}}`, which depends on the domain the site is served from. */
+export const withContact = (body: string, hostname: string) => body.replaceAll('{{email}}', contactEmail(hostname));
+
+/** Contact address on the site's domain. */
+const CONTACT = new Date('2026-12-27T12:00:00Z');
 
 export const LEGAL_TEXTS: Record<LegalPage, { updatedAt: Date; text: Record<Locale, LegalText> }> = {
   condiciones: {
-    updatedAt: FIRST,
+    updatedAt: CONTACT,
     text: {
       es: {
         title: 'Condiciones de uso',
@@ -56,7 +57,7 @@ export const LEGAL_TEXTS: Record<LegalPage, { updatedAt: Date; text: Record<Loca
     },
   },
   privacidad: {
-    updatedAt: EMAILS,
+    updatedAt: CONTACT,
     text: {
       es: {
         title: 'Política de privacidad',
@@ -73,7 +74,7 @@ export const LEGAL_TEXTS: Record<LegalPage, { updatedAt: Date; text: Record<Loca
     },
   },
   cookies: {
-    updatedAt: FIRST,
+    updatedAt: CONTACT,
     text: {
       es: {
         title: 'Política de cookies',

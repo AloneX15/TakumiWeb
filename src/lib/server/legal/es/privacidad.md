@@ -51,6 +51,7 @@ No vendemos tus datos ni los usamos para hacer perfiles.
 - **Nuestro equipo:** los administradores ven los datos de tu cuenta para dar soporte, pero no tu contraseña.
 - **IONOS,** nuestro proveedor de alojamiento, que guarda los datos por encargo nuestro en Alemania, dentro de la Unión Europea.
 - **Resend,** el servicio de Estados Unidos que envía por encargo nuestro los correos de tu cuenta (confirmar tu dirección y cambiar la contraseña). Recibe tu correo, tu nombre de usuario y el contenido del mensaje. No enviamos publicidad.
+- **Cloudflare,** el servicio que recibe y reenvía a nuestro buzón los correos que escribes a nuestra dirección de contacto.
 - **Las autoridades,** si la ley nos obliga.
 
 Al usar la web, tu navegador también puede conectarse con terceros, que reciben tu dirección IP:
