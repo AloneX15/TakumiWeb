@@ -11,6 +11,8 @@ const TEXTS = { es, en };
 
 export const SITE_NAME = 'Takumi Launcher';
 export const PUBLISHER = 'TakumiStudios';
+/** Public signature of every news post: the usernames of the people who write them are only shown in the admin panel. */
+export const NEWS_BYLINE = 'TakumiLauncher';
 export const GITHUB_URL = 'https://github.com/AloneX15/TakumiLauncher';
 /** Default link preview image (static/og.png); its alt text is in the messages (meta.ogImageAlt). */
 export const OG_IMAGE = { path: '/og.png', width: 1200, height: 630 };
@@ -134,7 +136,8 @@ type ArticleInput = {
   image?: string | null;
   publishedAt: Date | string | null;
   updatedAt: Date | string;
-  author?: string | null;
+  /** Team that signs the article; the publisher when missing. */
+  author?: string;
 };
 
 export function articleLd(origin: string, article: ArticleInput): JsonLd {
@@ -148,7 +151,7 @@ export function articleLd(origin: string, article: ArticleInput): JsonLd {
     datePublished: iso(published),
     // Publishing a draft can leave the edit a few milliseconds before it.
     dateModified: iso(new Date(article.updatedAt) > new Date(published) ? article.updatedAt : published),
-    author: article.author ? { '@type': 'Person', name: article.author } : organization,
+    author: article.author ? { ...organization, name: article.author } : organization,
     publisher: { ...organization, logo: { '@type': 'ImageObject', url: `${origin}/icon-512.png` } },
     mainEntityOfPage: `${origin}${article.path}`,
     inLanguage: article.locale,

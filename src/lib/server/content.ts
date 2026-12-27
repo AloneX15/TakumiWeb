@@ -6,7 +6,6 @@ import {
   posts,
   releaseAssets,
   releases,
-  users,
   type PostCategory,
   type ReleaseAsset,
   type ReleaseChannel,
@@ -62,9 +61,8 @@ export function listPostsForSitemap() {
 export function getPublishedPost(slug: string) {
   return cached(`post:${slug}`, CONTENT_TTL, async () => {
     const [row] = await db
-      .select({ post: posts, author: users.username })
+      .select()
       .from(posts)
-      .leftJoin(users, eq(posts.authorId, users.id))
       .where(and(eq(posts.slug, slug), isPublished()))
       .limit(1);
     return row ?? null;
