@@ -51,6 +51,7 @@ We do not sell your data or use it to build profiles.
 - **Our team:** administrators see your account data to give support, but not your password.
 - **IONOS,** our hosting provider, which stores the data on our behalf in Germany, inside the European Union.
 - **Resend,** the service in the United States that sends your account e-mails on our behalf (confirming your address and changing your password). It receives your e-mail address, your username and the content of the message. We do not send advertising.
+- **Cloudflare,** the service that receives the e-mails you write to our contact address and forwards them to our mailbox.
 - **The authorities,** if the law requires it.
 
 When you use the website, your browser may also connect to third parties, which receive your IP address:

@@ -4,12 +4,13 @@
   import CookieNotice from '$lib/components/CookieNotice.svelte';
   import Logo from '$lib/components/Logo.svelte';
   import { LOCALES, LOCALE_NAMES, MESSAGES, i18n, localizePath, stripLocale } from '$lib/i18n';
-  import { CONTACT_EMAIL, LEGAL_PAGES } from '$lib/legal';
+  import { LEGAL_PAGES, contactEmail } from '$lib/legal';
   import { GITHUB_URL } from '$lib/seo';
 
   let { data, children } = $props();
 
   const m = $derived(i18n.m);
+  const contact = $derived(contactEmail(page.url.hostname));
   const NAV = $derived([
     { href: i18n.path('/noticias'), label: m.nav.news },
     { href: i18n.path('/descargas'), label: m.nav.downloads },
@@ -124,7 +125,7 @@
     {/if}
     <p class="muted">
       {m.footer.publisher}
-      <a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>
+      <a href="mailto:{contact}">{contact}</a>
     </p>
     <nav class="row" aria-label={m.footer.legalLabel}>
       {#each LEGAL_PAGES as legal (legal)}

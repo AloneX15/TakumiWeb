@@ -5,7 +5,7 @@ import { metaDescription } from '$lib/seo';
 import { NOTICE_COOKIE } from '../notice-cookie';
 import { SECURE_SESSION_COOKIE } from '../session-cookie';
 import { CHALLENGE_COOKIE } from '../two-factor/cookie';
-import { LEGAL_TEXTS } from './index';
+import { LEGAL_TEXTS, withContact } from './index';
 
 const KNOWN_PATHS = [...LEGAL_PAGES.map((page) => `/${page}`), '/cuenta'];
 
@@ -14,7 +14,9 @@ describe.each(LOCALES)('legal texts (%s)', (locale) => {
     const text = LEGAL_TEXTS[page].text[locale];
     expect(metaDescription(text.description)).toBe(text.description);
     // Every {{value}} is filled in.
-    expect(text.body).not.toContain('{{');
+    const body = withContact(text.body, 'example.com');
+    expect(body).not.toContain('{{');
+    expect(body).toContain('(mailto:contacto@example.com)');
     for (const [, path] of text.body.matchAll(/\]\((\/[^)]*)\)/g)) {
       expect(localeFromPath(path)).toBe(locale);
       expect(KNOWN_PATHS).toContain(stripLocale(path));
